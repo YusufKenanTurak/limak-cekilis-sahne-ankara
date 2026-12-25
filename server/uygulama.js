@@ -16,7 +16,7 @@ const { cekilisBul } = require('../cekilisler');
 const { readResetSecret, resetMatches } = require('./sifirlama');
 const { bundleState } = require('./paket');
 
-const REPOSITORY = 'https://github.com/YusufKenanTurak/limak-cekilis-sahne';
+const REPOSITORY = 'https://github.com/YusufKenanTurak/limak-cekilis-sahne-ankara';
 
 function sourcePath(root, name) {
   const rel = String(name || '').replace(/\\/g, '/');

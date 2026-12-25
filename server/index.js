@@ -29,7 +29,7 @@ async function main() {
       catch { process.stderr.write('Dağıtım kaydı yazılamadı: ' + id + '\n'); }
     }
     if (!bundleState(root).current) process.stderr.write('UYARI: web\\raffle.bundle.js kaynakla aynı değil. npm run build çalıştırın; o zamana kadar sahne sayfası açılmaz.\n');
-    const port = Number(process.env.PORT || process.env.HTTP_PLATFORM_PORT || 4577);
+    const port = Number(process.env.PORT || process.env.HTTP_PLATFORM_PORT || 4578);
     const host = process.env.HOST || '127.0.0.1';
     server.listen(port, host, () => {
       process.stdout.write(identity.algorithmVersion + ' ' + identity.releaseVersion + ' ' + host + ':' + port + ' · çekilişler: ' + Object.entries(stores).map(([id, item]) => id + '=' + item.schema).join(', ') + '\n');

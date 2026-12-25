@@ -49,6 +49,11 @@ const CEKILISLER = [
   }
 ];
 
+// Bu kurulumda açılan çekilişler. Ankara sahnesi ayrı repodan, ayrı portta çalışır ve yalnız
+// sahne_ankara şemasına yazar; İstanbul kaydı (sahne şeması) /cekilis-sahne uygulamasında kalır.
+// İki süreç aynı şemaya yazmasın diye burada yalnız Ankara vardır.
+const ETKIN_CEKILISLER = Object.freeze(['ankara']);
+
 function cekilisBul(id) {
   return CEKILISLER.find(item => item.id === id) || null;
 }
@@ -61,4 +66,4 @@ function varsayilanOduller(id) {
     : { title, prize, count, slots: null });
 }
 
-module.exports = { CEKILISLER, cekilisBul, varsayilanOduller };
+module.exports = { CEKILISLER, ETKIN_CEKILISLER, cekilisBul, varsayilanOduller };

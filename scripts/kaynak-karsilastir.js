@@ -31,9 +31,9 @@ function listenerUrl(remote) {
   try { parsed = new URL(remote); }
   catch { return ''; }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
-  const route = parsed.pathname.replace(/\/cekilis-sahne(?=\/|$)/, '') || '/';
+  const route = parsed.pathname.replace(/\/cekilis(?=\/|$)/, '') || '/';
   if (route !== '/api/kaynak') return '';
-  return 'http://127.0.0.1:4577/api/kaynak';
+  return 'http://127.0.0.1:4578/api/kaynak';
 }
 
 async function readFetch(url) {
@@ -64,7 +64,7 @@ function readListener(url) {
     req.on('error', reject);
     req.on('timeout', () => {
       req.destroy();
-      reject(Error('127.0.0.1:4577 yanıt vermedi.'));
+      reject(Error('127.0.0.1:4578 yanıt vermedi.'));
     });
   });
 }
@@ -88,7 +88,7 @@ async function readLive(url) {
         return {
           live,
           via: local,
-          note: 'Genel adres bu makineden açılmadı: ' + why + '\nKarşılaştırma IIS’in yönlendirdiği 127.0.0.1:4577 üzerinden yapıldı.\n'
+          note: 'Genel adres bu makineden açılmadı: ' + why + '\nKarşılaştırma IIS’in yönlendirdiği 127.0.0.1:4578 üzerinden yapıldı.\n'
         };
       } catch (localError) {
         const localWhy = localError.code || localError.message || 'okunamadı';
@@ -112,7 +112,7 @@ async function main() {
   }
   const url = value('--url');
   if (!url) {
-    process.stdout.write('Canlı karşılaştırma için: node scripts/kaynak-karsilastir.js --url https://app.limak.com.tr/cekilis-sahne/api/kaynak\n');
+    process.stdout.write('Canlı karşılaştırma için: node scripts/kaynak-karsilastir.js --url https://app.limak.com.tr/cekilis/api/kaynak\n');
     return;
   }
   const found = await readLive(url);

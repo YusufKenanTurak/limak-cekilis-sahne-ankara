@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 const { listenerUrl, causeText } = require('./scripts/kaynak-karsilastir');
 
 test('genel kaynak adresi yerel dinleyiciye iner', () => {
-  assert.equal(listenerUrl('https://app.limak.com.tr/cekilis-sahne/api/kaynak'), 'http://127.0.0.1:4577/api/kaynak');
-  assert.equal(listenerUrl('http://127.0.0.1:4577/api/kaynak'), 'http://127.0.0.1:4577/api/kaynak');
-  assert.equal(listenerUrl('https://app.limak.com.tr/cekilis-sahne/'), '');
+  assert.equal(listenerUrl('https://app.limak.com.tr/cekilis/api/kaynak'), 'http://127.0.0.1:4578/api/kaynak');
+  assert.equal(listenerUrl('http://127.0.0.1:4578/api/kaynak'), 'http://127.0.0.1:4578/api/kaynak');
+  assert.equal(listenerUrl('https://app.limak.com.tr/cekilis/'), '');
 });
 
 test('fetch hatasının asıl nedeni görünür', () => {

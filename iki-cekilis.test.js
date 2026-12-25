@@ -147,7 +147,7 @@ function recordingPool(missing) {
 
 test('her çekilişin kaydı yalnız kendi şemasına yazılır', async () => {
   const pool = recordingPool();
-  const stores = await openDbStores(pool, 90);
+  const stores = await openDbStores(pool, 90, ['istanbul', 'ankara']);
   assert.deepEqual(Object.keys(stores), ['istanbul', 'ankara']);
   assert.equal(stores.istanbul.schema, 'sahne');
   assert.equal(stores.ankara.schema, 'sahne_ankara');
@@ -420,7 +420,8 @@ test('tek kayıtla kurulan eski düzen seçim istemeden İstanbul olarak çalı�
 
 test('giriş ekranı çekilişi sorar, seçilen çekiliş her ekranda yazar', () => {
   const html = fs.readFileSync('web/index.html', 'utf8');
-  const form = html.slice(html.indexOf('<form id="loginForm">'), html.indexOf('</form>'));
+  const start = html.indexOf('<form id="loginForm">');
+  const form = html.slice(start, html.indexOf('</form>', start));
   assert.match(form, /<div class="secimSoru" id="drawAsk">Hangi çekiliş yapılacak\?<\/div>\s*<div class="secim" id="drawChoice" role="radiogroup" aria-label="Çekiliş"><\/div>/);
   assert.ok(form.indexOf('id="drawChoice"') < form.indexOf('id="user"'), 'seçim kullanıcı adından önce gelir');
   assert.match(html, /<span class="rozet" id="drawBadge"><\/span>/);

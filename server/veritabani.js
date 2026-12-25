@@ -4,6 +4,7 @@ const { Pool } = require('pg');
 const { readEnv } = require('./kullanicilar');
 const { emptyState } = require('./depo');
 const { SCHEMA, APP_USER, DRAW_SCHEMAS } = require('./sema');
+const { ETKIN_CEKILISLER } = require('../cekilisler');
 const { proofSha256 } = require('./denetim');
 
 const WRITE_MS = 4000;
@@ -41,7 +42,7 @@ function openPool(home) {
     max: 4,
     connectionTimeoutMillis: 8000,
     idleTimeoutMillis: 10000,
-    application_name: 'cekilis-sahne',
+    application_name: 'cekilis-sahne-ankara',
     ssl: process.env.PG_SSL === '1' ? { rejectUnauthorized: true } : false
   });
   pool.on('error', () => {
@@ -133,9 +134,13 @@ async function openDbStore(pool, retentionDays, schema) {
 
 // Her çekiliş kendi şemasındaki kayıtla açılır. Şemalardan biri eksikse süreç açılmaz;
 // tören günü yanlış şemaya yazılmasın diye sessizce tek çekilişle devam edilmez.
-async function openDbStores(pool, retentionDays) {
+async function openDbStores(pool, retentionDays, ids) {
   const stores = {};
-  for (const [id, schema] of Object.entries(DRAW_SCHEMAS)) stores[id] = await openDbStore(pool, retentionDays, schema);
+  const open = ids || ETKIN_CEKILISLER;
+  for (const [id, schema] of Object.entries(DRAW_SCHEMAS)) {
+    if (open.includes(id)) stores[id] = await openDbStore(pool, retentionDays, schema);
+  }
+  if (!Object.keys(stores).length) throw Error('Açılacak çekiliş yok.');
   return stores;
 }
 

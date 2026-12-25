@@ -1,0 +1,14 @@
+# İmzalı yayın dosyaları (yayin.json) Windows satır sonuyla (CRLF) imzalanmıştır.
+# Depoda da aynı baytlarla saklanır; böylece her işletim sisteminde checkout ve GitHub'daki ham dosya
+# imzalı SHA-256 ile birebir aynı çıkar. Bu dosyalarda satır sonu dönüşümü yapılmaz.
+bin/dogrula.js -text
+draw-session.js -text
+excel-list.js -text
+ledger.js -text
+public-draw.js -text
+roster.js -text
+server/denetim.js -text
+server/drand.js -text
+server/kanit.js -text
+server/yayin.js -text
+text.js -text

@@ -1,0 +1,22 @@
+<!--
+  Ankara sahnesi için IIS kuralları. Bu dosya sitenin web.config dosyasının tamamı değildir.
+  app.limak.com.tr sitesindeki <rewrite><rules> bölümüne, "Limak Cekilis Sahne" kurallarının hemen
+  ALTINA ve eski "Limak Cekilis - canonical path" / "Limak Cekilis - reverse proxy" kurallarının ÜSTÜNE eklenir.
+  /cekilis isteği 127.0.0.1:4578 portundaki Ankara sahnesine gider; eski 4545 kuralına artık düşmez.
+  /cekilis-sahne kuralları olduğu gibi kalır. "^cekilis/" deseni "cekilis-sahne/" ile eşleşmez.
+  Geri dönmek için bu iki kuralı silmek yeterlidir; eski kurallar yeniden çalışır.
+-->
+<rule name="Limak Cekilis Ankara - canonical path" stopProcessing="true">
+  <match url="^cekilis$" />
+  <conditions>
+    <add input="{HTTP_HOST}" pattern="^app\.limak\.com\.tr$" />
+  </conditions>
+  <action type="Redirect" url="/cekilis/" appendQueryString="true" redirectType="Found" />
+</rule>
+<rule name="Limak Cekilis Ankara - reverse proxy" stopProcessing="true">
+  <match url="^cekilis/(.*)$" />
+  <conditions>
+    <add input="{HTTP_HOST}" pattern="^app\.limak\.com\.tr$" />
+  </conditions>
+  <action type="Rewrite" url="http://127.0.0.1:4578/{R:1}" appendQueryString="true" />
+</rule>

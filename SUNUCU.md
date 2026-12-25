@@ -1,41 +1,50 @@
-# 10.6.112.97 üzerinde kurulum
+# Ankara sahnesi: 10.6.112.97 üzerinde kurulum
 
-Hedef adres `https://app.limak.com.tr/cekilis-sahne/` olacaktır. Bu kurulum mevcut `https://app.limak.com.tr/cekilis/` sitesini, onun 4545 portunu ve veritabanını kullanmaz. `docker compose down` çalıştırmayın. Mevcut kapsayıcıları durdurmayın.
+Hedef adres `https://app.limak.com.tr/cekilis/` olacaktır. Bu adreste şu an çalışan eski çekiliş uygulaması (`127.0.0.1:4545`) yerine Ankara sahnesi açılır.
 
-Uygulama kendi sürecidir. Yalnız `127.0.0.1:4577` adresini dinler. IIS, gelen `/cekilis-sahne/` isteğinin ön ekini kesip bu porta bırakır. Personel listesi ve tören kaydı PostgreSQL veritabanı `cekilis-sahne` içinde durur. İki çekiliş vardır ve her birinin kaydı ayrı şemadadır: İstanbul `sahne`, Ankara `sahne_ankara`. Görevli hesapları `sahne.kullanici` tablosundadır ve iki çekilişte ortaktır. Uygulama bu veritabanına yalnız `appuser_cekilis` ile bağlanır. Mevcut `https://app.limak.com.tr/cekilis/` veritabanına yazılmaz. Windows’ta yeni bir kullanıcı açılmaz.
+Yapı şöyledir:
 
-Komutları sunucuda, yönetici PowerShell’de, sırayla çalıştırın.
+- Uygulama `C:\LimakCekilisAnkara` klasöründe kendi sürecidir ve yalnız `127.0.0.1:4578` adresini dinler. IIS, gelen `/cekilis/` isteğinin ön ekini kesip bu porta bırakır.
+- Veritabanı `/cekilis-sahne` ile ortaktır: PostgreSQL `10.6.228.154`, veritabanı `cekilis-sahne`, hesap `appuser_cekilis`.
+- Bu uygulama yalnız `sahne_ankara` şemasına yazar. Görevli hesapları `sahne.kullanici` tablosundadır; parolalar `/cekilis-sahne` ile aynıdır.
+- `/cekilis-sahne` uygulamasına (`C:\LimakCekilisSahne`, 4577) ve onun zamanlanmış görevine dokunulmaz.
+- Eski `/cekilis` uygulaması ve onun veritabanı silinmez. Yalnız IIS kuralı artık ona gitmez; geri dönüş için kuralın kaldırılması yeterlidir.
 
-## 1. Node.js 24
+> **Önemli:** Ankara çekilişini bundan sonra yalnız `https://app.limak.com.tr/cekilis/` adresinde yapın. `/cekilis-sahne` girişinde **Ankara seçilmemelidir**. İki süreç aynı şemayı kendi belleğinde tutar; ikisinden birden Ankara açılırsa biri diğerinin kaydının üstüne yazar.
 
-Sunucuda `node --version` yazın. `v24` ile başlamıyorsa Node.js 24 kurun. Kurulum, kapsayıcı içindeki eski Node’u değiştirmez; bu, Windows’un kendi Node’udur.
+Komutları sunucuda, **yönetici PowerShell** penceresinde, sırayla çalıştırın.
 
-Yeni bir PowerShell açın ve tekrar kontrol edin:
+## 1. Ön kontrol
 
 ```powershell
 node --version
+git --version
+Get-NetTCPConnection -LocalPort 4578 -State Listen -ErrorAction SilentlyContinue
 ```
+
+- `node --version` çıktısı `v24` ile başlamalıdır. Bu sunucuda `/cekilis-sahne` için zaten kuruludur.
+- Son komut boş dönmelidir; boş dönmezse 4578 portu doludur. Bu durumda bölüm 13'e bakın.
 
 ## 2. Programı alın
 
 ```powershell
-New-Item -ItemType Directory -Force -Path C:\LimakCekilisSahne | Out-Null
-cd C:\LimakCekilisSahne
-git clone https://github.com/YusufKenanTurak/limak-cekilis-sahne.git .
+New-Item -ItemType Directory -Force -Path C:\LimakCekilisAnkara | Out-Null
+cd C:\LimakCekilisAnkara
+git clone https://github.com/YusufKenanTurak/limak-cekilis-sahne-ankara.git .
 ```
 
-Depo herkese açıktır. Klon `C:\LimakCekilisSahne` klasörünün içine iner. Başka bir klasöre klonlayıp buraya kopyalamayın; sürüm etiketi git kaydından okunur.
+Depo herkese açıktır. Klon `C:\LimakCekilisAnkara` klasörünün içine iner. Sürüm etiketi git kaydından okunduğu için başka bir yere klonlayıp buraya kopyalamayın.
 
 ## 3. Bağımlılıklar, sahne dosyası ve sürüm etiketi
 
 ```powershell
-cd C:\LimakCekilisSahne
+cd C:\LimakCekilisAnkara
 npm ci
 npm run build
 node .\scripts\yaz-kimlik.js
 ```
 
-Son satır `draw-algorithm-v2-public-drand` ile başlamalıdır. Bu ad, `public-draw.js` içindeki çalışan algoritmadan okunur. İkinci bir elde yazılmış algoritma adı yoktur. Uyuşmazsa süreç açılmaz.
+Son satır `draw-algorithm-v2-public-drand 1.0.0 <git kaydı>` olmalıdır.
 
 `npm run build` esbuild ikili dosyasını bulamazsa:
 
@@ -44,217 +53,207 @@ npm rebuild esbuild
 npm run build
 ```
 
-## 4. Veritabanı dosyası
+## 4. Gizli dosyaları mevcut kurulumdan kopyalayın
 
-Bu dosya repoda yoktur. Parolayı içine siz yazın. `dev_admin` satırı koymayın.
-
-```powershell
-New-Item -ItemType Directory -Force -Path C:\LimakCekilisSahne\data, C:\LimakCekilisSahne\logs | Out-Null
-@'
-PG_HOST=10.6.228.154
-PG_PORT=5432
-PG_DATABASE=cekilis-sahne
-PG_USER=appuser_cekilis
-PG_PASSWORD=appuser_cekilis parolasını buraya yazın
-'@ | Set-Content -LiteralPath C:\LimakCekilisSahne\data\veritabani.env -Encoding ascii
-notepad C:\LimakCekilisSahne\data\veritabani.env
-```
-
-`PG_PASSWORD` satırındaki yer tutucuyu `appuser_cekilis` parolasıyla değiştirip kaydedin.
-
-Şema bir kez, ayrı veritabanı hesabıyla kurulur. Bu hesap uygulama açılırken kullanılmaz. Parola yalnız bu pencerenin ortamında durur; dosyaya yazmayın.
+Bu dosyalar depoda yoktur. `/cekilis-sahne` ile aynı veritabanını, aynı görevli hesaplarını, aynı sıfırlama parolasını ve aynı yayın anahtarını kullanmak için kopyalanırlar.
 
 ```powershell
-$env:PG_HOST = '10.6.228.154'
-$env:PG_PORT = '5432'
-$env:PG_DATABASE = 'cekilis-sahne'
-$env:PG_ADMIN_USER = 'dev_admin'
-$env:PG_ADMIN_PASSWORD = 'dev_admin parolasını buraya yazın'
-node .\scripts\sema-kur.js
-Remove-Item Env:PG_ADMIN_USER
-Remove-Item Env:PG_ADMIN_PASSWORD
+New-Item -ItemType Directory -Force -Path C:\LimakCekilisAnkara\data, C:\LimakCekilisAnkara\logs | Out-Null
+Copy-Item C:\LimakCekilisSahne\data\veritabani.env C:\LimakCekilisAnkara\data\
+Copy-Item C:\LimakCekilisSahne\data\sifirlama.json C:\LimakCekilisAnkara\data\
+Copy-Item C:\LimakCekilisSahne\data\yayin-ozel.pem C:\LimakCekilisAnkara\data\
+Get-ChildItem C:\LimakCekilisAnkara\data
 ```
 
-Komut iki satır yazmalıdır: `Şema hazır: sahne / cekilis-sahne (İstanbul çekilişi ve görevli hesapları)` ve `Şema hazır: sahne_ankara / cekilis-sahne (Ankara çekilişi)`. Veritabanı yoksa onu da oluşturur. Şema zaten varsa tabloları eksikse tamamlar, olanı silmez.
+Kopyalanan dosyalar:
 
-## 5. Uygulama parolaları
+- `veritabani.env`: `appuser_cekilis` bağlantısı. İçinde `dev_admin` satırı olmamalıdır.
+- `sifirlama.json`: `Kaydı sil` düğmesinin sıfırlama parolası. Parolanın kendisi değil, scrypt özetidir.
+  - Dosya yoksa ya da başka bir parola isteniyorsa yerine `node .\scripts\sifirlama-parolasi.js` çalıştırın; komut parolayı sorar.
+- `yayin-ozel.pem`: yayın imzasının özel anahtarı, aynı anahtardır. Uygulamayı açmak için gerekmez; ileride yeni bir kaynak imzası yazılırsa gerekir.
+  - Bu dosyayı yedekleyin ve depoya koymayın.
 
-```powershell
-node .\scripts\olustur-gizli.js C:\LimakCekilisSahne\data
-```
+Şema kurulumu (`scripts\sema-kur.js`) gerekmez: `sahne_ankara` şeması ve görevli hesapları `/cekilis-sahne` kurulumunda zaten oluşturuldu. `olustur-gizli.js` de çalıştırılmaz; hesaplar veritabanındadır.
 
-Daha önce `users.json` oluştuysa o parolalar veritabanına alınır ve ekrana yeniden yazılmaz. Dosya yoksa beş parola bir kez yazılır: `YONETICI`, `OPERATOR`, `ONAYLAYAN`, `DENETCI`, `IZLEYICI`. Bunları parola kasasına koyun. Veritabanında yalnız scrypt özeti durur.
+## 5. Önceki provayı temizleyin (bir kez)
 
-Aynı komut kullanıcılar varken yeni parola üretmez.
+`sahne_ankara` şemasında `/cekilis-sahne` üzerinden yapılmış Ankara provası durabilir. Ankara sahnesi açıldıktan sonra (bölüm 9) temizleyin:
 
-Unutulan bir parolayı yenilemek için:
+1. `https://app.limak.com.tr/cekilis/` adresine `yonetici` hesabıyla girin.
+2. Hazırlık ekranında `Kaydı sil` düğmesine basın ve sıfırlama parolasını yazın.
 
-```powershell
-node .\scripts\parola-sifirla.js operator C:\LimakCekilisSahne\data
-```
-
-Kullanıcı adları: `yonetici`, `operator`, `onaylayan`, `denetci`, `izleyici`.
-
-Roller:
-
-- `yonetici` saklama süresini değiştirir ve kaydı siler. Kendi yüklediği dosyayı onaylayamaz.
-- `operator` Excel’i yükler ve çekiliş düğmesine basar. Kendi kilidini onaylayamaz.
-- `onaylayan` başkasının yüklediği kilidi onaylar. Çekilişi başlatamaz.
-- `denetci` sonuç dosyasını indirir, kişi listesini ekranda görmez.
-- `izleyici` sahneyi izler. Dosya yükleyemez.
-- Hesabı olmayan kişi `https://app.limak.com.tr/cekilis-sahne/dogrula.html` adresini kullanır.
+Bu yalnız Ankara kaydını siler. İstanbul kaydı (`sahne` şeması) yerinde kalır. Silme işlemi olay tablosuna `kayit_sil` olarak yazılır.
 
 ## 6. Süreci açılışta başlatın
 
-Yeni bir Windows kullanıcısı açılmaz. Görev, makinenin kendi SYSTEM hesabıyla `scripts\baslat.ps1` dosyasını çalıştırır. `data` klasörünü IIS sitesine sanal dizin yapmayın.
+Yeni bir Windows kullanıcısı açılmaz. Zamanlanmış görev, makinenin kendi SYSTEM hesabıyla `scripts\baslat-ankara.ps1` dosyasını çalıştırır. Bu görevin adı `/cekilis-sahne` görevinden (`LimakCekilisSahne`) farklıdır.
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisSahne\scripts\baslat.ps1'
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisAnkara\scripts\baslat-ankara.ps1'
 $trigger = New-ScheduledTaskTrigger -AtStartup
-Register-ScheduledTask -TaskName 'LimakCekilisSahne' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName 'LimakCekilisSahne'
+Register-ScheduledTask -TaskName 'LimakCekilisAnkara' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest
+Start-ScheduledTask -TaskName 'LimakCekilisAnkara'
 ```
 
-Görev, mevcut site uygulama havuzunu değiştirmez. Sunucu `10.6.228.154` adresine 5432 portundan çıkabilmelidir.
+Birkaç saniye sonra kontrol edin:
 
-Birkaç saniye sonra:
+```powershell
+Invoke-RestMethod http://127.0.0.1:4578/api/saglik
+Get-Content C:\LimakCekilisAnkara\logs\node.log -Tail 5
+```
+
+Beklenen sonuç:
+
+- `/api/saglik` yanıtında `ok` alanı `True`, `algorithmVersion` alanı `draw-algorithm-v2-public-drand`, `paketGuncel` alanı `True` olmalıdır.
+- Günlüğün son satırında `127.0.0.1:4578 · çekilişler: ankara=sahne_ankara` yazmalıdır.
+
+`/cekilis-sahne` hâlâ ayakta mı, ayrıca bakın:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:4577/api/saglik
 ```
 
-`algorithmVersion` alanı `draw-algorithm-v2-public-drand` olmalıdır. `releaseVersion` bu klasördeki `VERSION` dosyasıyla aynı olmalıdır. Değilse eski bir klasör çalışıyordur.
-
-Port doluysa 4577’de başka bir süreç vardır. Mevcut çekiliş 4545’tedir; onu durdurmayın. Bu uygulama için boş bir port seçip `scripts\baslat.ps1` içindeki `PORT` değerini ve aşağıdaki IIS kuralındaki `4577` sayısını birlikte değiştirin.
-
 ## 7. IIS kuralını ekleyin
 
-`app.limak.com.tr` sitesinin `web.config` dosyasını açın. `<rewrite><rules>` bölümünün **en başına**, mevcut `Limak Cekilis - canonical path` kuralından önce, `scripts\iis-cekilis-sahne.rules.xml` içindeki iki kuralı yapıştırın.
+Önce `web.config` dosyasını yedekleyin. Site klasörünü IIS Yöneticisi'nde `app.limak.com.tr` sitesine sağ tıklayıp `Explore` diyerek bulabilirsiniz.
 
-Mevcut şu kuralların adresini ve portunu değiştirmeyin:
+```powershell
+Import-Module WebAdministration
+$site = (Get-Website | Where-Object { $_.Bindings.Collection.bindingInformation -match 'app\.limak\.com\.tr' } | Select-Object -First 1)
+$config = Join-Path ([Environment]::ExpandEnvironmentVariables($site.PhysicalPath)) 'web.config'
+Copy-Item $config ($config + '.yedek-' + (Get-Date -Format 'yyyyMMdd-HHmm'))
+notepad $config
+```
 
-- `Limak Cekilis - canonical path`
-- `Limak Cekilis - reverse proxy` (`127.0.0.1:4545`)
+`<rewrite><rules>` bölümünde kural sırası şöyle olmalıdır:
 
-Yapıştırılacak kurallar `cekilis-sahne` yolunu `127.0.0.1:4577` adresine bırakır ve `stopProcessing="true"` olduğu için alttaki çekiliş kuralına düşmez.
+1. `Limak Cekilis Sahne - canonical path` (değişmez)
+2. `Limak Cekilis Sahne - reverse proxy` → `127.0.0.1:4577` (değişmez)
+3. **YENİ** `Limak Cekilis Ankara - canonical path`
+4. **YENİ** `Limak Cekilis Ankara - reverse proxy` → `127.0.0.1:4578`
+5. `Limak Cekilis - canonical path` (eski, yerinde kalır)
+6. `Limak Cekilis - reverse proxy` → `127.0.0.1:4545` (eski, yerinde kalır; artık istek almaz)
 
-web.config kaydedilince kural bir sonraki istekte okunur. Çekilişin uygulama havuzunu geri dönüştürmeyin ve siteyi yeniden başlatmayın. ARR zaten `/cekilis` için çalışıyorsa yeni kural ayrıca ARR kurulumu istemez.
+Yeni iki kural `C:\LimakCekilisAnkara\scripts\iis-cekilis-ankara.rules.xml` dosyasındadır. Dosyadaki iki `<rule>` bloğunu 2. kuralın hemen altına yapıştırıp kaydedin.
+
+- Kurallarda `stopProcessing="true"` vardır. Bu yüzden `/cekilis/` isteği eski 4545 kuralına düşmez.
+- `^cekilis/` deseni `cekilis-sahne/` ile eşleşmez; `/cekilis-sahne` eskisi gibi 4577'ye gider.
+- web.config kaydedilince kural bir sonraki istekte okunur. Siteyi veya uygulama havuzunu yeniden başlatmayın.
+- ARR, `/cekilis` ve `/cekilis-sahne` için zaten etkin olduğundan ayrıca kurulum istemez.
 
 ## 8. Nginx de aynı makinede ön taraftaysa
 
-Yalnız `/cekilis-sahne/` için yeni bir blok ekleyin. `/cekilis/` bloğunu değiştirmeyin.
+Mevcut `/cekilis/` bloğundaki `proxy_pass` satırını 4545 yerine 4578'e çevirin ve şu ayarların olduğundan emin olun. `/cekilis-sahne/` bloğuna dokunmayın.
 
 ```nginx
-location = /cekilis-sahne { return 308 /cekilis-sahne/; }
-location /cekilis-sahne/ {
+location = /cekilis { return 308 /cekilis/; }
+location /cekilis/ {
     client_max_body_size 12m;
     proxy_read_timeout 120s;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_pass http://127.0.0.1:4577/;
+    proxy_pass http://127.0.0.1:4578/;
 }
 ```
 
-`proxy_pass` sonundaki eğik çizgi, `/cekilis-sahne/api/giris` isteğini uygulamanın beklediği `/api/giris` yoluna çevirir. Sonra nginx’i yeniden yükleyin. Mevcut çekiliş upstream’ini değiştirmeyin.
+Sonra nginx'i yeniden yükleyin (`nginx -s reload`).
 
-## 9. Dışarı çıkan ağ
-
-Çekiliş ve doğrulama anında sunucu `https://api.drand.sh`, `https://drand.cloudflare.com`, `https://api2.drand.sh` ve `https://api3.drand.sh` adreslerine 443 portundan çıkar. Bunlar aynı quicknet zincirinin resmi röleleridir. Biri yasak, hatalı veya zaman aşımına uğrarsa imzası doğrulanan diğer röle yanıtı kullanılır. Onayda yazılmış tur numarası değişmez. İsim gönderilmez. Dört röle de kapalıysa düğme rastgelelik kaynağına ulaşılamadığını söyler. Tören bilgisayarının tarayıcısı drand’a çıkmak zorunda değildir; turu sunucu okur. Güvenlik duvarı bu dört adresten en az birini açık bırakmalıdır.
-
-## 10. Kontrol
+## 9. Kontrol
 
 Sunucunun kendi üzerinden:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:4577/api/saglik
+Invoke-RestMethod http://127.0.0.1:4578/api/saglik
+Invoke-RestMethod http://127.0.0.1:4578/api/cekilisler
 ```
+
+İkinci komut yalnız `ankara` döndürmeli ve `secimGerekli` alanı `False` olmalıdır.
 
 VPN içinden, tarayıcıda:
 
-- `https://app.limak.com.tr/cekilis-sahne/` görevli girişi açılır.
-- `https://app.limak.com.tr/cekilis-sahne/dogrula.html` parola sormadan açılır.
-- `https://app.limak.com.tr/cekilis-sahne/kilavuz` denetim kılavuzunu açar.
-- `https://app.limak.com.tr/cekilis/` eskisi gibi açılır. Bu kurulumu doğrulamak için o sayfada işlem yapmayın.
+- `https://app.limak.com.tr/cekilis/` görevli girişini açar. Çekiliş seçimi sorulmaz; hazırlık ekranında `ANKARA ÇEKİLİŞİ` yazar.
+- `https://app.limak.com.tr/cekilis/dogrula.html` parola sormadan açılır.
+- `https://app.limak.com.tr/cekilis/kanit.html` GitHub kaydı olarak `limak-cekilis-sahne-ankara` deposunu gösterir.
+- `https://app.limak.com.tr/cekilis-sahne/` eskisi gibi açılır. Orada Ankara seçmeyin.
 
-Drive’daki kilitli Excel’i operatör yükler. Hash kutusu dosya seçilir seçilmez dolar. Operatör `KİLİDE GÖNDER` der. Onaylayan ayrı hesapla `KİLİDİ ONAYLA` der. Operatör sahneye geçer ve çekilişi başlatır. Sahnenin altındaki küçük yazı dosya parmağını, liste özetini ve turları gösterir. Sonuç dosyasında aynı alanlar vardır.
-
-Saklama süresi varsayılan 90 gündür. Kurumun kendi kararı farklıysa yönetici olarak giriş yapıldıktan sonra bu değer `RETENTION_DAYS` ile süreç yeniden açılmadan da değiştirilebilir: yönetici arayüzü süre için `POST /api/saklama` kullanır. Süre dolunca sunucudaki isimler ve Excel baytları silinir. Hash mezarı kalır. Aynı dosya ikinci kez çekilemez. Silinen kaydın isimleri sunucuda yeniden üretilemez; Drive’daki dosya ve indirilmiş sonuç dosyası sizde kaldığı sürece kılavuzdaki komut çalışır.
-
-## İki çekiliş: İstanbul ve Ankara
-
-Giriş ekranı önce hangi çekilişin yapılacağını sorar. Seçim yapılmadan giriş düğmesi oturum açmaz; sunucu da seçimsiz girişi reddeder. Seçilen çekiliş oturum boyunca değişmez ve hazırlık ekranında, sahnede ve "Tüm kazananlar" ekranında yazar. Diğer çekilişe geçmek için hazırlık ekranındaki `Çekilişi değiştir` düğmesi oturumu kapatır; giriş ekranında öbür çekiliş seçilir.
-
-Her çekilişin Excel’i, hariç listesi, kilit ve onay zinciri, olay kaydı, sonuç dosyası ve saklama süresi kendi şemasındadır. Bir çekilişin silinmesi veya süresinin dolması diğerini etkilemez. Sonuç dosyasında `cekilis` alanı hangi çekilişe ait olduğunu yazar; indirilen dosyanın adı `cekilis-sonuc-ankara.json` veya `cekilis-sonuc-istanbul.json` olur. Doğrulama sayfası ikisini de aynı algoritmayla doğrular.
-
-Varsayılan ödüller `cekilisler.js` içindedir. Her hediye ayrı çekiliştir; aynı hediyeden birden fazla varsa çekilişler numaralanır (Tam Altın Çekilişi 1, 2). Ankara: Limra, Atlantis, Lara, Arcadia, Eurasia, 2 tam altın, 5’li Masaj Paketi (Limak Ambassadore Hotel), 3 adet 25.000 TL Boyner Hediye Çeki, LG 75 inç Televizyon, Iphone 17 Pro ve Iphone 17 Pro Max; 14 çekiliş. İstanbul: dört otel, 5’li Masaj Paketi (Limak Eurasia Hotel), 2 yarım altın, 2 Boyner çeki ve iPhone 17 Pro; 10 çekiliş. Hediye ekranında alt köşe bilgilendirme notu yoktur.
-
-Ödüller kilitten önce sunucuya kaydedildiyse yeni liste kendiliğinden gelmez. Hazırlık ekranında `Ödülleri ilk haline döndür` düğmesine basın. Hazırlık ekranında `Ödülleri ilk haline döndür` seçili çekilişin listesine döner.
-
-## Yedek talihli
-
-Kazanan sahneye gelmezse kutlama ekranındaki `YEDEK TALİHLİ` düğmesi onun yerine yedek çeker. Yanlışlıkla sıradaki çekilişe geçildiyse alttaki şeritten aynı ödül seçilip `SONUCU GÖSTER` denir; kutlama ekranında düğme yine çıkar. Sahnede çekilişi bitmiş bir ödüle dönüldüğünde de düğme görünür. Düğme yalnız `operator` ve `yonetici` hesaplarında vardır.
-
-Yedek, henüz hiçbir ödül almamış kişiler arasından çekilir: bütün asıl kazananlar (henüz açılmamış ödüllerinki dahil) ve daha önce çekilen yedekler havuzdan çıkarılır. Rastgelelik, düğmeye basıldıktan sonraki yeni drand turundan gelir; seçim imzalı `public-draw.js` algoritmasıyla bu küçültülmüş havuzda yapılır. Yedek de gelmezse onun yerine yeniden çekilebilir.
-
-Asıl sonuç ve `Sonuç dosyası` değişmez, doğrulanmaya devam eder. Her yedek, o çekilişin olay tablosuna `yedek` olayı olarak yazılır: gelmeyen kişi, yedek, havuz büyüklüğü, liste özeti, drand turu, rastgelelik, imza ve çeken hesap. Aynı bilgilerle `public-draw.js` içindeki `prepare` ve `winnersFromBeacon` aynı yedeği verir. Kazananlar Excel’inde `Durum` sütunu Kazanan, Gelmedi ve Yedek talihli satırlarını ayırır; `Tüm kazananlar` ekranında yedek yalnız çekildiyse görünür.
-
-## Kaydı sil ve sıfırlama parolası
-
-`Kaydı sil` yalnız o an açık olan çekilişi sıfırlar: Ankara ile girildiyse Ankara, İstanbul ile girildiyse İstanbul. Diğer çekilişin kaydı yerinde kalır. Düğme yalnız `yonetici` hesabında görünür ve ayrıca sıfırlama parolası ister. Parola sunucuda doğrulanır. Beş yanlış denemeden sonra silme 15 dakika kilitlenir. Her deneme ve silme, o çekilişin olay tablosuna (`sil_red`, `kayit_sil`) yazılır; parola yazılmaz. Silmeden sonra ekran o çekilişin varsayılan ödül listesine döner, sahneyi izleyen ekranlar da hazırlık ekranına geçer.
-
-Parolanın kendisi depoda yoktur. Yalnız scrypt özeti `data\sifirlama.json` dosyasında durur; `data` klasörü depoya girmez. Sunucuda bir kez çalıştırın, parola sorulur:
+Kaynak karşılaştırması:
 
 ```powershell
-cd C:\LimakCekilisSahne
-node .\scripts\sifirlama-parolasi.js
+cd C:\LimakCekilisAnkara
+node .\scripts\kaynak-karsilastir.js --url https://app.limak.com.tr/cekilis/api/kaynak
 ```
 
-Komut süreç yeniden başlatılmadan geçerlidir. Parola tanımlı değilse `Kaydı sil` hiçbir şey silmez ve bu komutu söyler.
+## 10. Sahne bilgisayarı ve LED ekran
 
-## Güncelleme
+1. Sahne bilgisayarının ekran çıkışı **1920×1080** olmalıdır. LED işlemcisinin ayarı İstanbul töreniyle aynı kalmalıdır.
+2. Chrome'da `https://app.limak.com.tr/cekilis/` açın. `operator` ile girip `SAHNEYE GEÇ` deyin, sonra `Tam ekran` düğmesine (ya da F11'e) basın.
+3. Ekranın görünümü:
+   - Ödül adı solda, isimler üst ortada, düğmeler sağda olmalıdır.
+   - Yazılar şişman değil, normal oranda görünmelidir.
+4. Görüntü yanlışsa LED ayarı değişmiş olabilir:
+   - Yazılar dar ve uzun görünüyorsa adresi `https://app.limak.com.tr/cekilis/?esneme=1` yapın.
+   - Esneme oranı farklıysa `?esneme=` değerini 1 ile 3 arasında deneyin (örneğin `?esneme=1.6`).
+5. Dizüstünde prova yaparken `?esneme=1` kullanın. Sahne, LED'deki oranıyla, üstte ve altta boşlukla görünür.
 
-`npm run build` her `git pull` sonrasında şarttır. Derleme, sahne paketinin (`web\raffle.bundle.js`) son satırına kaynak dosyaların özetini yazar. Süreç her sayfa açılışında bu özeti diskteki kaynakla karşılaştırır; uyuşmazsa giriş sayfası yerine `Sahne dosyası güncel değil · npm run build` uyarısı çıkar ve süreç açılırken günlüğe uyarı yazar. `/api/saglik` yanıtındaki `paketGuncel` alanı da bunu gösterir. Eski paketle açılan sayfa girişte bozulduğu için bu kontrol vardır.
+## 11. Güncelleme
 
-Bu sürüm `sahne_ankara` şemasını ister. Şema yoksa süreç açılmaz ve hangi şemanın eksik olduğunu yazar. Bu yüzden `git pull` sonrasında, süreci yeniden başlatmadan önce şema betiğini bir kez çalıştırın. Betik var olan tabloları silmez; İstanbul kaydı yerinde kalır. Ne yazacağını görmek için önce `node .\scripts\sema-kur.js --yazdir` çalıştırılabilir; bu komut veritabanına bağlanmaz.
+`git pull` sonrasında `npm run build` şarttır. Derlenmemiş paketle giriş sayfası yerine `Sahne dosyası güncel değil · npm run build` uyarısı çıkar.
 
 ```powershell
-cd C:\LimakCekilisSahne
+cd C:\LimakCekilisAnkara
 git pull
 npm ci
 npm run build
 node .\scripts\yaz-kimlik.js
-$env:PG_HOST = '10.6.228.154'
-$env:PG_PORT = '5432'
-$env:PG_DATABASE = 'cekilis-sahne'
-$env:PG_ADMIN_USER = 'dev_admin'
-$env:PG_ADMIN_PASSWORD = Read-Host 'dev_admin parolası'
-node .\scripts\sema-kur.js
-Remove-Item Env:PG_ADMIN_USER
-Remove-Item Env:PG_ADMIN_PASSWORD
-Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisSahne\scripts\durdur.ps1'
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisSahne\scripts\baslat.ps1
+Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisAnkara\scripts\durdur-ankara.ps1'
+Start-ScheduledTask -TaskName 'LimakCekilisAnkara'
 ```
 
-`durdur.ps1` yalnız 4577 sürecini ve `baslat.ps1` döngüsünü kapatır. Yönetici onayı ister. Yalnız `node` kapatılırsa döngü üç saniye sonra aynı süreci yeniden açar.
+- `durdur-ankara.ps1` yalnız 4578 sürecini ve `baslat-ankara.ps1` döngüsünü kapatır. `/cekilis-sahne` sürecine (4577) dokunmaz.
+- Eski kurulumun `durdur.ps1` betiği de bu kurulumun döngüsünü kapatmaz.
+- `data` klasörünü silmeyin ve `git clean` çalıştırmayın.
 
-`data` klasörünü silmeyin. `git clean` çalıştırmayın. `data\yayin-ozel.pem` yayın özel anahtarıdır. Yedekleyin. Depoya girmez. Bu sürümü açmak için sunucuda gerekmez; yeni bir kaynak imzası yazılacaksa gerekir.
+İmzalı yayın dosyaları depoda imzalandıkları Windows satır sonuyla saklanır (`.gitattributes`). Bu yüzden checkout hangi ayarla yapılırsa yapılsın özetler `yayin.json` ile aynı çıkar. Uyuşmazsa süreç açılmaz.
 
-İmzalı sürüm açılışta diskteki dosyalarla karşılaştırılır. Uyuşmazsa süreç açılmaz. Açıldıktan sonra:
+## 12. Geri dönüş
+
+`/cekilis` adresini eski uygulamaya geri vermek için:
+
+1. web.config'teki iki `Limak Cekilis Ankara` kuralını silip kaydedin. Ya da bölüm 7'de alınan yedeği geri koyun. İstekler yeniden 4545'e gider.
+2. İsterseniz Ankara sürecini durdurun:
 
 ```powershell
-node .\scripts\kaynak-karsilastir.js --url https://app.limak.com.tr/cekilis-sahne/api/kaynak
+Disable-ScheduledTask -TaskName 'LimakCekilisAnkara'
+Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File C:\LimakCekilisAnkara\scripts\durdur-ankara.ps1'
 ```
 
-Olay tablosu bir kez kurulur. `PG_ADMIN_USER` ve `PG_ADMIN_PASSWORD` yalnız bu komutun ortamına yazılır, dosyaya kaydedilmez. Rol zaten varsa `PG_PASSWORD` gerekmez.
+Ankara kaydı `sahne_ankara` şemasında kalır; silinmez.
 
-```powershell
-$env:PG_HOST = '10.6.228.154'
-$env:PG_PORT = '5432'
-$env:PG_DATABASE = 'cekilis-sahne'
-$env:PG_ADMIN_USER = 'dev_admin'
-$env:PG_ADMIN_PASSWORD = 'buraya-yazın'
-node .\scripts\sema-kur.js
-```
+## 13. Port doluysa
 
-Bu betik `sahne.kullanici` tablosunu ve her çekiliş şeması için (`sahne`, `sahne_ankara`) `kayit`, `olay`, `yukleme` ve `sonuc` tablolarını kurar. Hepsi tek işlemde yazılır; bir adım hata verirse hiçbir değişiklik kalmaz. Yüklenen Excel ve hariç dosyası `yukleme` tablosuna, sonuç dosyasını oluşturan kayıt `sonuc` tablosuna, kilit, onay zinciri, başarılı giriş ve başarısız giriş denemesi `olay` tablosuna eklenir. Parola bu tabloya yazılmaz. Uygulama hesabı bu üç tabloda satır güncelleyemez ve silemez. Veritabanı yazısı zaman aşımına düşerse veya hata verirse çekiliş yine tamamlanır; o anki kayıt süreç belleğinde kalır.
+4578'de başka bir süreç varsa boş bir port seçin ve şu üç yerdeki `4578` sayısını birlikte değiştirin:
+
+- `scripts\baslat-ankara.ps1` içindeki `PORT` değeri.
+- `scripts\durdur-ankara.ps1` içindeki port.
+- IIS kuralındaki port.
+
+4545 (eski çekiliş) ve 4577 (`/cekilis-sahne`) portlarını kullanmayın.
+
+## Dışarı çıkan ağ
+
+Çekiliş ve doğrulama anında sunucu `https://api.drand.sh`, `https://drand.cloudflare.com`, `https://api2.drand.sh` ve `https://api3.drand.sh` adreslerine 443 portundan çıkar. Bu ayar `/cekilis-sahne` için zaten açıktır.
+
+## Roller, yedek talihli ve kaydı sil
+
+Davranışlar `/cekilis-sahne` ile aynıdır:
+
+- `yonetici` kaydı siler; işlem sıfırlama parolası ister.
+- `operator` Excel'i yükler ve çekilişi başlatır.
+- `onaylayan` kilidi onaylar.
+- `denetci` sonuç dosyasını indirir.
+- `izleyici` yalnız izler.
+
+Yedek talihli, kutlama ekranındaki sağ sütundaki `YEDEK TALİHLİ` düğmesiyle çekilir. Pencere sağ sütunda açılır; kazananın adı ekranda kalır. Her yedek, `sahne_ankara.olay` tablosuna `yedek` olayı olarak yazılır. Asıl sonuç dosyası değişmez.
+
+Veritabanı yazısı zaman aşımına düşerse ya da hata verirse çekiliş yine tamamlanır; o anki kayıt süreç belleğinde kalır.

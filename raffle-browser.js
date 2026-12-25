@@ -295,7 +295,7 @@ function boot() {
   const $ = id => document.getElementById(id);
   let people = [];
   let excluded = [];
-  let cekilis = cekilisler.CEKILISLER[0];
+  let cekilis = cekilisler.CEKILISLER.find(item => item.id === cekilisler.ETKIN_CEKILISLER[0]) || cekilisler.CEKILISLER[0];
   let prizes = cekilisler.varsayilanOduller(cekilis.id);
   let nextId = 1;
   let session = null;
@@ -1067,6 +1067,7 @@ function boot() {
     const kicker = kickerText(last, prize, cekilis.sonEtiket);
     $('prKicker').textContent = kicker;
     $('prKicker').hidden = !kicker;
+    $('prNo').textContent = drawNumber(index);
     $('prName').textContent = giftCard(prize).name;
     $('prDetail').textContent = giftCard(prize).detail;
     $('prDetail').hidden = !giftCard(prize).detail;
@@ -1203,6 +1204,10 @@ function boot() {
     const awardName = document.createElement('span'); awardName.textContent = stageName(prize);
     award.append(small, awardName);
     text.append(heading, rule, lineup, ruleBottom, award);
+    if (entry && entry.yerine) {
+      const instead = document.createElement('div'); instead.className = 'yerine'; instead.textContent = entry.yerine + ' yerine';
+      text.appendChild(instead);
+    }
     const next = document.createElement('button');
     next.className = 'go next nx'; next.type = 'button'; next.id = 'celNext';
     next.onclick = () => mainAction();
@@ -1214,6 +1219,8 @@ function boot() {
     row.append(spare, next);
     box.append(back, mirror, shade, video, glowL, glowR, giftL, giftR, text, row);
     box.hidden = false;
+    // Uzun isim tek satıra sığsın diye küçülür (LED tuvalinde 100 birimden 48 birime kadar).
+    lineup.querySelectorAll('.nm').forEach(name => { name.dataset.max = people.length > 1 ? '8.7' : '16.6'; name.dataset.min = '8'; fitBand(name); });
     updateButton();
     let applauded = false;
     const applaud = () => {
@@ -1403,6 +1410,7 @@ function boot() {
   function showPrize() {
     const prize = session ? session.results[cur] : prizes[cur];
     $('title').textContent = prize.title;
+    $('stageNo').textContent = drawNumber(cur);
     paintCard($('prize'), $('prizeDetail'), stageCard(prize, opened[cur]));
     $('winners').replaceChildren();
     if (session) {
@@ -1411,6 +1419,11 @@ function boot() {
     }
     proof();
     renderStrip();
+  }
+  // Sol üstteki sıra: "ÇEKİLİŞ 3 / 14". Yalnız ekrandaki yazıdır.
+  function drawNumber(index) {
+    const total = session ? session.results.length : prizes.length;
+    return total ? 'ÇEKİLİŞ ' + (index + 1) + ' / ' + total : '';
   }
   function pick(index) {
     const total = session ? session.results.length : prizes.length;

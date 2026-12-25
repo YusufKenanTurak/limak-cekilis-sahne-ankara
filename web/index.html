@@ -270,13 +270,125 @@
   .sus.yildiz::after { clip-path:polygon(50.0% 0.0%, 55.0% 38.0%, 71.9% 28.1%, 62.0% 45.0%, 100.0% 50.0%, 62.0% 55.0%, 71.9% 71.9%, 55.0% 62.0%, 50.0% 100.0%, 45.0% 62.0%, 28.1% 71.9%, 38.0% 55.0%, 0.0% 50.0%, 38.0% 45.0%, 28.1% 28.1%, 45.0% 38.0%); background:linear-gradient(150deg, #fff4cf 0%, #f0d48c 35%, #c99a3e 70%, #8f6a22 100%); }
   @keyframes susSalla { from { transform:rotate(calc(var(--swing) * -1)); } to { transform:rotate(var(--swing)); } }
   @media (prefers-reduced-motion:reduce) { .sus { animation:none; } }
+  /* ===== LED yerleşimi (Ankara sahnesi) =====
+     Bilgisayar 1920×1080 gönderir, LED işlemcisi bunu yatayda ~1,8 kat esnetir (ekran ~3,2:1).
+     Sahne 3456×1080 mantıksal tuvalde çizilir ve ekran.js onu yatayda geri sıkıştırır; LED esnetince
+     yazılar ve görseller doğru oranda görünür. 1u = tasarım taslağındaki 1 birim (1920×600 seyirci görünümü).
+     Sahnenin önündeki davul, klavye ve sehpalar alt ve orta-alt bölgeyi kapattığı için:
+     isimler üst ortada, ödül adı sol üstte, bütün düğmeler sağ sütunda, hediye şeridi en altta. */
+  :root { --u:1.8px; }
+  body:has(.wrap:not([hidden])) { background:#000; }
+  .wrap { inset:auto; left:0; top:0; width:3456px; height:1080px; transform-origin:0 0; }
+  /* overflow:clip: odak veya scrollIntoView tuvali yana kaydıramaz. */
+  .wrap, .wrap .pr, .wrap .cel, .wrap .sum { overflow:clip; }
+  .wrap::after { background:linear-gradient(90deg, rgba(3,9,28,.82) 0%, rgba(3,9,28,.35) 24%, rgba(3,9,28,.25) 70%, rgba(3,9,28,.8) 100%); }
+  .wrap > .susler, .pr > .susler { display:none; }
+  .ledSus { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .stage { display:block; padding:0; height:100%; }
+  .noKicker { font-size:calc(var(--u)*16); font-weight:800; letter-spacing:.22em; color:#f2c14e; text-align:left; text-shadow:0 2px 10px rgba(0,0,0,.6); }
+  .noKicker:empty { display:none; }
+  .stage > header { position:absolute; left:calc(var(--u)*36); top:calc(var(--u)*24); width:calc(var(--u)*300); text-align:left; display:flex; flex-direction:column; gap:calc(var(--u)*10); z-index:4; }
+  .sahneBant, .pr .top .bant { margin:0; padding:calc(var(--u)*12) calc(var(--u)*16); border-radius:calc(var(--u)*12); text-align:left; box-shadow:0 calc(var(--u)*6) calc(var(--u)*22) rgba(242,193,78,.35); }
+  .sahneBant .p, .pr .top .bant .p, .pr.appleMode .top .bant .p { font-size:calc(var(--u)*30) !important; line-height:1.08; font-weight:900; white-space:normal; text-wrap:balance; margin:0; overflow:visible; }
+  .sahneDty, .pr .top .dty { margin:0; font-size:calc(var(--u)*26); font-weight:700; text-align:left; }
+  .stage .sub { margin:0; font-size:calc(var(--u)*16); line-height:1.35; color:#c9d6f5; text-align:left; }
+  .stage .center { display:block; }
+  .stage .label { position:absolute; left:calc(var(--u)*450); top:calc(var(--u)*264); width:calc(var(--u)*940); min-height:0; font-size:calc(var(--u)*24); letter-spacing:.34em; z-index:4; text-shadow:0 2px 12px rgba(0,0,0,.7); }
+  .reel { position:absolute; left:calc(var(--u)*450); top:calc(var(--u)*18); width:calc(var(--u)*940); height:calc(var(--u)*250); border-radius:calc(var(--u)*22); z-index:4; }
+  .win { left:calc(var(--u)*24); right:calc(var(--u)*24); height:calc(var(--u)*86); }
+  .item { height:calc(var(--u)*86); line-height:calc(var(--u)*86); font-size:calc(var(--u)*64); font-weight:900; }
+  .stage .winners { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*262); width:calc(var(--u)*430); min-height:0; max-height:calc(var(--u)*118); overflow:hidden; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; gap:calc(var(--u)*8); z-index:4; }
+  .stage .card { min-width:0; padding:calc(var(--u)*7) calc(var(--u)*16); border-radius:calc(var(--u)*12); text-align:left; background:rgba(10,24,60,.88); }
+  .stage .card .no { font-size:calc(var(--u)*12); }
+  .stage .card .nm { font-size:calc(var(--u)*24); margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stage .card .pz { display:none; }
+  .stage footer { display:block; }
+  .stage .goRow { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*40); width:calc(var(--u)*430); flex-direction:column; gap:calc(var(--u)*14); z-index:5; }
+  .stage .goRow #go { order:1; } .stage .goRow #yedek { order:2; }
+  .goRow .go, .pr .prBtns .go, .cel .btnRow .go { width:100%; height:calc(var(--u)*110); padding:0; border-radius:999px; font-size:calc(var(--u)*32); font-weight:900; letter-spacing:.12em; }
+  .goRow .go.yd, .cel .btnRow .go.yd { height:calc(var(--u)*78); font-size:calc(var(--u)*24); }
+  .go.next { background:linear-gradient(180deg,#4f78f0,#2448c4); color:#fff; box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(79,125,255,.55); }
+  .go.arm { box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(232,67,47,.55); }
+  .go.yd { background:linear-gradient(180deg,#ffffff,#dfe6f5); color:#0b1f4d; }
+  .stage .tools { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*392); width:calc(var(--u)*430); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(var(--u)*10); z-index:5; }
+  .stage .tbtn { height:calc(var(--u)*44); padding:0 calc(var(--u)*4); border-radius:calc(var(--u)*10); font-size:calc(var(--u)*15); font-weight:600; display:flex; align-items:center; justify-content:center; text-align:center; color:#dfe7fb; background:rgba(8,20,52,.72); border-color:rgba(255,255,255,.28); }
+  .stage .msg { position:absolute; left:calc(var(--u)*450); top:calc(var(--u)*298); width:calc(var(--u)*940); text-align:center; font-size:calc(var(--u)*16); z-index:4; }
+  .stage .strip { position:absolute; left:calc(var(--u)*24); right:calc(var(--u)*24); width:auto; top:calc(var(--u)*540); gap:calc(var(--u)*6); z-index:4; }
+  .stage .chip { padding:calc(var(--u)*4); border-radius:calc(var(--u)*9); }
+  .stage .chip .n { font-size:calc(var(--u)*10); }
+  .stage .chip .t, .stage .chip .w { font-size:calc(var(--u)*13); }
+  .stage .strip.cok .chip .t { font-size:calc(var(--u)*12); }
+  .stage .chip .w { min-height:calc(var(--u)*14); }
+  .stage .proofmini { position:absolute; left:calc(var(--u)*24); right:calc(var(--u)*24); top:calc(var(--u)*592); font-size:calc(var(--u)*6); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:4; }
+  /* Ödülü göster: başlık solda, video veya görsel üst ortada, düğmeler sağda. */
+  .pr .top, .pr.appleMode .top { position:absolute; left:calc(var(--u)*36); top:calc(var(--u)*24); right:auto; width:calc(var(--u)*300); padding:0; text-align:left; display:flex; flex-direction:column; gap:calc(var(--u)*10); }
+  .pr .top .bant .k, .pr.appleMode .top .bant .k { font-size:calc(var(--u)*13); letter-spacing:.3em; }
+  .pr.appleMode .noKicker { color:#8a5d00; text-shadow:none; }
+  .pr .stagep, .pr.photoMode .stagep, .pr.filmMode .stagep, .pr.appleMode .stagep { position:absolute; left:calc(var(--u)*660); top:calc(var(--u)*18); width:calc(var(--u)*520); height:calc(var(--u)*272); margin:0; aspect-ratio:auto; max-width:none; }
+  .pr .floor { display:none; }
+  .pr.photoMode .obj img { border-radius:calc(var(--u)*18); border-width:calc(var(--u)*4); }
+  .pr.photoMode .obj img.plogo { bottom:calc(var(--u)*-30); height:calc(var(--u)*66); max-width:calc(var(--u)*240); padding:calc(var(--u)*8) calc(var(--u)*16); border-width:calc(var(--u)*3); border-radius:calc(var(--u)*12); }
+  .pr.filmMode .obj video { border-radius:calc(var(--u)*18); border-width:calc(var(--u)*4); }
+  .pr .prBtns { left:calc(var(--u)*1430); top:calc(var(--u)*40); bottom:auto; transform:none; width:calc(var(--u)*430); flex-direction:column; gap:calc(var(--u)*18); }
+  .pr .prBtns #prNext { order:1; height:calc(var(--u)*110); font-size:calc(var(--u)*34); }
+  .pr .prBtns .prBack { order:2; width:100%; height:calc(var(--u)*60); padding:0; font-size:calc(var(--u)*20); border-radius:999px; }
+  /* Kazanan: isim en üstte ortada, düğmeler sağda, logo ve paketler solda. */
+  .cel .shade { background:radial-gradient(ellipse 34% 60% at 47% 18%, rgba(4,12,34,.85), rgba(4,12,34,.25) 75%); }
+  .cel .txt { position:absolute; left:calc(var(--u)*400); top:calc(var(--u)*22); width:calc(var(--u)*1000); margin:0; max-width:none; display:flex; flex-direction:column; align-items:center; }
+  .cel .k { order:1; font-size:calc(var(--u)*26); letter-spacing:.5em; }
+  .cel .names { order:2; width:100%; margin-top:calc(var(--u)*8); }
+  .cel .nm { display:block; width:100%; font-size:calc(var(--u)*100); line-height:1.04; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cel .names.many .nm { font-size:calc(var(--u)*52); }
+  .cel .rule { display:none; }
+  .cel .rule.b { display:block; order:3; width:calc(var(--u)*420); height:calc(var(--u)*8); margin:calc(var(--u)*12) 0 0; border-radius:calc(var(--u)*4); }
+  .cel .yerine { order:4; margin-top:calc(var(--u)*10); font-size:calc(var(--u)*20); font-weight:600; color:#fff; }
+  .cel .pz { order:5; margin-top:calc(var(--u)*4); font-size:calc(var(--u)*32); font-weight:800; color:#ffd978; }
+  .cel .pz small { font-size:calc(var(--u)*14); letter-spacing:.4em; margin:calc(var(--u)*10) 0 calc(var(--u)*4); color:#c9d6f5; }
+  .cel .gift.l { left:calc(var(--u)*56); top:calc(var(--u)*118); bottom:auto; width:calc(var(--u)*170); height:auto; }
+  .cel .gift.r { left:calc(var(--u)*1640); right:auto; top:calc(var(--u)*300); bottom:auto; width:calc(var(--u)*170); height:auto; }
+  .cel .glow { width:calc(var(--u)*220); height:calc(var(--u)*220); margin-left:calc(var(--u)*-110); bottom:auto; }
+  .cel .glow.gl { left:calc(var(--u)*141); top:calc(var(--u)*93); } .cel .glow.gr { left:calc(var(--u)*1725); top:calc(var(--u)*275); }
+  .cel .btnRow { left:calc(var(--u)*1430); top:calc(var(--u)*70); bottom:auto; transform:none; width:calc(var(--u)*430); flex-direction:column; gap:calc(var(--u)*18); }
+  .cel .btnRow #celNext { order:1; font-size:calc(var(--u)*30); } .cel .btnRow #celYedek { order:2; }
+  .lgo { top:calc(var(--u)*26); left:calc(var(--u)*36); width:calc(var(--u)*250); height:auto; max-height:none; }
+  .lgo img { width:100%; height:auto; }
+  /* Tüm kazananlar: başlık solda, kartlar üst ortada, düğmeler sağda. */
+  .sum { display:block; padding:0; overflow:hidden; }
+  .sum h2 { position:absolute; left:calc(var(--u)*36); top:calc(var(--u)*24); width:calc(var(--u)*300); padding:calc(var(--u)*12) calc(var(--u)*16); border-radius:calc(var(--u)*12); font-size:calc(var(--u)*30); line-height:1.08; font-weight:900; color:#0b1d42; background:linear-gradient(180deg, #ffe9a6 0%, #f7cf5f 42%, #ecb73c 100%); text-wrap:balance; }
+  .sumgrid { position:absolute; left:calc(var(--u)*352); top:calc(var(--u)*18); width:calc(var(--u)*1046); height:calc(var(--u)*320); grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:calc(var(--u)*9); overflow:hidden; }
+  .sumcard { padding:calc(var(--u)*7) calc(var(--u)*12); border-radius:calc(var(--u)*12); overflow:hidden; background:rgba(10,24,60,.82); }
+  .sumcard .n { font-size:calc(var(--u)*11); }
+  .sumcard .t { font-size:calc(var(--u)*13); margin:calc(var(--u)*2) 0 calc(var(--u)*3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sumcard .w { font-size:calc(var(--u)*15); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sumcard .w small { font-size:calc(var(--u)*11); }
+  .sumcard .w.gelmedi small { display:none; }
+  .sum .btns { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*40); width:calc(var(--u)*430); flex-direction:column; align-items:stretch; gap:calc(var(--u)*14); }
+  .sum .tbtn { height:calc(var(--u)*56); padding:0; border-radius:999px; font-size:calc(var(--u)*18); font-weight:700; display:flex; align-items:center; justify-content:center; color:#fff; background:rgba(8,20,52,.7); border:1.5px solid rgba(255,255,255,.55); }
+  .sum #sumclose { height:calc(var(--u)*96); font-size:calc(var(--u)*28); font-weight:900; letter-spacing:.12em; border:0; background:linear-gradient(180deg,#4f78f0,#2448c4); box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(79,125,255,.55); }
+  .sum #auditMsg { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*380); width:calc(var(--u)*430); font-size:calc(var(--u)*14); }
+  /* Yedek talihli penceresi sağ sütunda açılır; kazananın adı ekranda kalır. */
+  .wrap:has(#yedekBox:not([hidden])) .cel .btnRow { visibility:hidden; }
+  .wrap .sifirla { position:absolute; inset:0; display:block; padding:0; background:transparent; }
+  .wrap .sifirlaKart { position:absolute; left:calc(var(--u)*1420); top:calc(var(--u)*26); width:calc(var(--u)*450); gap:calc(var(--u)*12); padding:calc(var(--u)*22) calc(var(--u)*24); border-radius:calc(var(--u)*18); border:2px solid #f2c14e; background:rgba(6,16,44,.95); box-shadow:0 calc(var(--u)*10) calc(var(--u)*40) rgba(0,0,0,.6); }
+  .wrap .sifirlaKart h3 { font-size:calc(var(--u)*22); line-height:1.15; color:#ffe39a; }
+  .wrap .sifirlaKart p { font-size:calc(var(--u)*16); line-height:1.4; }
+  .wrap .yedekSec label { font-size:calc(var(--u)*16); padding:calc(var(--u)*8) calc(var(--u)*12); border-radius:calc(var(--u)*10); }
+  .wrap .sifirlaKart .msg { font-size:calc(var(--u)*14); min-height:calc(var(--u)*16); }
+  .wrap .sifirlaKart .btns { gap:calc(var(--u)*12); flex-wrap:nowrap; }
+  .wrap .sifirlaKart .b { flex:1; height:calc(var(--u)*56); padding:0 calc(var(--u)*10); border-radius:999px; font-size:calc(var(--u)*18); }
+  .wrap .sifirlaKart .b.yd { flex:1.6; font-weight:900; letter-spacing:.06em; }
+  /* Açılış perdesi ve geçiş filmi eskisi gibi bütün ekranı kaplar. */
+  .perde { background-size:100% 100%; }
+  .perde video, .lo video { object-fit:fill; }
 </style>
 </head>
 <body>
 <div class="wrap" id="wrap" hidden>
   <div class="susler" data-mode="sahne" aria-hidden="true"></div>
+  <div class="ledSus" aria-hidden="true"><span class="sus yildiz" style="left:calc(var(--u)*398); --len:calc(var(--u)*64); --size:calc(var(--u)*34); --swing:2deg"></span><span class="sus kure" style="left:calc(var(--u)*1404); --len:calc(var(--u)*96); --size:calc(var(--u)*26); --swing:2.5deg"></span></div>
   <div class="stage">
     <header>
+      <div class="noKicker" id="stageNo"></div>
       <h1 class="gizli" id="title"></h1>
       <div class="bant sahneBant"><div class="p" id="prize" data-max="5.2" data-min="2.6"></div></div>
       <div class="dty sahneDty" id="prizeDetail" hidden></div>
@@ -314,7 +426,8 @@
   </div>
   <div class="pr intro" id="pr" hidden>
     <div class="susler" data-mode="hediye" aria-hidden="true"></div>
-    <div class="top"><div class="bant"><div class="k" id="prKicker"></div><div class="p" id="prName" data-max="6.4" data-min="3"></div></div><div class="dty" id="prDetail" hidden></div></div>
+    <div class="ledSus" aria-hidden="true"><span class="sus yildiz" style="left:calc(var(--u)*398); --len:calc(var(--u)*64); --size:calc(var(--u)*34); --swing:2deg"></span><span class="sus kure" style="left:calc(var(--u)*1404); --len:calc(var(--u)*96); --size:calc(var(--u)*26); --swing:2.5deg"></span></div>
+    <div class="top"><div class="noKicker" id="prNo"></div><div class="bant"><div class="k" id="prKicker"></div><div class="p" id="prName" data-max="6.4" data-min="3"></div></div><div class="dty" id="prDetail" hidden></div></div>
     <div class="stagep"><div class="spin"><div class="obj" id="prObj"></div><div class="shine" id="prShine"></div></div><div class="floor"></div></div>
     <div class="prBtns">
       <button class="prBack" id="prBack" type="button">Başka ödül seç</button>
@@ -326,6 +439,18 @@
   <div class="perde" id="perde" hidden><video muted playsinline preload="none" poster="marka/perde-kapali-1080.jpg?v=9" src="marka/perde-acilis-1080.mp4?v=9"></video></div>
   <div class="lgo" aria-hidden="true"><img src="marka/limak-one-slogan-beyaz.png" alt=""></div>
   <canvas id="fx"></canvas>
+  <div class="sifirla" id="yedekBox" hidden role="dialog" aria-modal="true" aria-labelledby="yedekTitle">
+    <form class="sifirlaKart yedekKart" id="yedekForm" autocomplete="off">
+      <h3 id="yedekTitle">Yedek talihli</h3>
+      <p id="yedekText"></p>
+      <div class="yedekSec" id="yedekPick" role="radiogroup" aria-label="Gelmeyen kazanan"></div>
+      <div class="msg" id="yedekMsg" role="alert"></div>
+      <div class="btns">
+        <button class="b" id="yedekCancel" type="button">Vazgeç</button>
+        <button class="b yd" id="yedekGo" type="submit">YEDEK TALİHLİ ÇEK</button>
+      </div>
+    </form>
+  </div>
 </div>
 <div class="gate" id="login">
   <form id="loginForm">
@@ -409,18 +534,6 @@
     <button class="b" id="purge" type="button" hidden>Kaydı sil</button>
   </div>
 </div>
-<div class="sifirla" id="yedekBox" hidden role="dialog" aria-modal="true" aria-labelledby="yedekTitle">
-  <form class="sifirlaKart yedekKart" id="yedekForm" autocomplete="off">
-    <h3 id="yedekTitle">Yedek talihli</h3>
-    <p id="yedekText"></p>
-    <div class="yedekSec" id="yedekPick" role="radiogroup" aria-label="Gelmeyen kazanan"></div>
-    <div class="msg" id="yedekMsg" role="alert"></div>
-    <div class="btns">
-      <button class="b" id="yedekCancel" type="button">Vazgeç</button>
-      <button class="b yd" id="yedekGo" type="submit">YEDEK TALİHLİ ÇEK</button>
-    </div>
-  </form>
-</div>
 <div class="sifirla" id="purgeBox" hidden role="dialog" aria-modal="true" aria-labelledby="purgeTitle">
   <form class="sifirlaKart" id="purgeForm" autocomplete="off">
     <h3 id="purgeTitle">Kaydı sil</h3>
@@ -434,6 +547,7 @@
   </form>
 </div>
 <div class="toast" id="toast" hidden><span id="toastText"></span><button class="b" id="toastBtn" type="button">Geri al</button></div>
-<script src="raffle.bundle.js?v=33"></script>
+<script src="ekran.js?v=1"></script>
+<script src="raffle.bundle.js?v=34"></script>
 </body>
 </html>

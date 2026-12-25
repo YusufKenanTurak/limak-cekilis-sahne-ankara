@@ -142,21 +142,21 @@ test('hediye ekranında süsler tavandan sarkar, topları bandın altında gör�
 test('iki ekran da hediyeyi en üstte sarı bantta, ayrıntıyı altında gösterir', () => {
   const html = fs.readFileSync('web/index.html', 'utf8');
   const intro = html.slice(html.indexOf('<div class="pr intro" id="pr"'), html.indexOf('<div class="cel" id="cel"'));
-  assert.match(intro, /<div class="susler" data-mode="hediye" aria-hidden="true"><\/div>\s*<div class="top"><div class="bant"><div class="k" id="prKicker"><\/div><div class="p" id="prName" data-max="[\d.]+" data-min="[\d.]+"><\/div><\/div><div class="dty" id="prDetail" hidden><\/div><\/div>\s*<div class="stagep">/);
+  assert.match(intro, /<div class="susler" data-mode="hediye" aria-hidden="true"><\/div>\s*<div class="ledSus" aria-hidden="true">.*?<\/div>\s*<div class="top"><div class="noKicker" id="prNo"><\/div><div class="bant"><div class="k" id="prKicker"><\/div><div class="p" id="prName" data-max="[\d.]+" data-min="[\d.]+"><\/div><\/div><div class="dty" id="prDetail" hidden><\/div><\/div>\s*<div class="stagep">/);
   assert.equal(intro.includes("prNot"), false);
   const header = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
   // Sahnenin tepesinde "LİMAK ONE · ANKARA/İSTANBUL" yazmaz.
   assert.equal(/stageBrand|LİMAK ONE/.test(header), false);
   const summary = html.slice(html.indexOf('<div class="sum" id="sum"'), html.indexOf('<div class="pr intro" id="pr"'));
   assert.equal(summary.includes('LİMAK ONE'), false);
-  assert.match(header, /<div class="bant sahneBant"><div class="p" id="prize" data-max="[\d.]+" data-min="[\d.]+"><\/div><\/div>\s*<div class="dty sahneDty" id="prizeDetail" hidden><\/div>/);
+  assert.match(header, /<div class="noKicker" id="stageNo"><\/div>\s*<h1 class="gizli" id="title"><\/h1>\s*<div class="bant sahneBant"><div class="p" id="prize" data-max="[\d.]+" data-min="[\d.]+"><\/div><\/div>\s*<div class="dty sahneDty" id="prizeDetail" hidden><\/div>/);
   assert.match(header, /id="title"/);
-  assert.match(html, /<div class="wrap" id="wrap" hidden>\s*<div class="susler" data-mode="sahne" aria-hidden="true"><\/div>/);
+  assert.match(html, /<div class="wrap" id="wrap" hidden>\s*<div class="susler" data-mode="sahne" aria-hidden="true"><\/div>\s*<div class="ledSus" aria-hidden="true">/);
   assert.match(html, /\.pr \.top, \.pr\.appleMode \.top \{ top:9vh; padding:0; \}/);
   assert.match(html, /url\(marka\/dalga\.jpg\) center\/cover/);
   assert.match(html, /\.wrap::before \{ content:""; position:absolute; inset:-3%; background:url\(marka\/cizgiler\.jpg\)/);
   assert.match(html, /prefers-reduced-motion:reduce\) \{ \.sus \{ animation:none; \}/);
-  assert.match(html, /raffle\.bundle\.js\?v=33/);
+  assert.match(html, /raffle\.bundle\.js\?v=34/);
   const source = fs.readFileSync('raffle-browser.js', 'utf8');
   assert.match(source, /07-masaj-istanbul\.jpg/);
   assert.match(source, /07-masaj-ankara\.jpg/);
