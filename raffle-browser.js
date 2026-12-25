@@ -77,6 +77,23 @@ function bandFontSize(measured, available, max, min) {
   const fitted = Math.floor(max * available / measured * 100) / 100;
   return fitted >= low ? { size: fitted, wrap: false } : { size: low, wrap: true };
 }
+// Ödül görsellerini önbelleğe alma sırası (indeksler). Önce açık ödül, sonra sıradaki çekilmemiş ödül,
+// sonra açık ödülden başlayarak kalan çekilmemiş ödüller, en sonda çekilmiş olanlar. Her indeks bir kez.
+function preloadOrder(count, current, done, next) {
+  const total = Math.max(0, Math.floor(Number(count) || 0));
+  if (!total) return [];
+  const isDone = typeof done === 'function' ? done : () => false;
+  const start = Math.min(Math.max(Math.floor(Number(current) || 0), 0), total - 1);
+  const order = [start];
+  if (Number.isInteger(next) && next >= 0 && next < total && next !== start) order.push(next);
+  const later = [];
+  for (let step = 1; step < total; step++) {
+    const index = (start + step) % total;
+    if (order.includes(index)) continue;
+    (isDone(index) ? later : order).push(index);
+  }
+  return order.concat(later);
+}
 // Tavandan sarkan yılbaşı süsleri, hediye kartlarındaki gibi: solda uzun ipte büyük yıldız,
 // sağda kısa ipte küçük yıldız ve uzun ipte altın top. İpler bandın arkasından geçer.
 // "sahne" düzeninde süsler yalnız yanlarda durur, makaranın ve isimlerin önüne düşmez.
@@ -835,27 +852,113 @@ function boot() {
           try { video.currentTime = at; } catch { /* Son kare ekranda kalır. */ }
         }
       };
-      video.src = src;
+      video.src = cachedVideoSrc(src);
       videoCache[src] = video;
     }
     return videoCache[src];
   }
-  function warmPrize(index) {
-    const list = session ? session.results : prizes;
-    const prize = list[index];
-    if (!prize) return;
-    const media = prizeMedia(prize);
-    if (!media || !media.src) return;
-    if (media.kind === 'apple' || media.kind === 'film') {
-      takeVideo(media.src);
-      return;
+  // ---- Ödül görselleri ve filmleri için önbellek ----
+  // Sahneye geçilince açık ödülün ve sıradaki ödülün görseli/filmi hemen (yüksek öncelik), kalanlar
+  // birer birer ve düşük öncelikle yüklenir. İsimler dönerken, kazanan açıklanırken veya yedek çekilirken
+  // arka plandaki yükleme bekler; çekiliş isteklerinin önüne geçmez. Görseller çözülmüş (decode) olarak,
+  // filmler bellekte (blob) tutulur; ödül açıldığında ağa yeniden gidilmez. Hata çekilişi durdurmaz:
+  // önbellekte olmayan dosya eskisi gibi doğrudan adresinden açılır.
+  const onbellek = new Map();
+  let onbellekSira = [];
+  let onbellekCalisiyor = false;
+  const ONBELLEK_SINIRI = 64 * 1024 * 1024;
+  const bekle = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function stageBusy() { return !!(spinning || waiting || landing || reserving || revealing); }
+  function prizeAssets(prize) {
+    const media = prize ? prizeMedia(prize) : null;
+    if (!media || !media.src) return [];
+    if (media.kind === 'apple' || media.kind === 'film') return [{ src: media.src, video: true }];
+    return [{ src: media.src }].concat(media.logo ? [{ src: media.logo }] : []);
+  }
+  function preloadFrom(index) {
+    try {
+      const list = session ? session.results : prizes;
+      if (!list || !list.length) return;
+      const order = preloadOrder(list.length, index, prizeDone, firstUndrawn());
+      const plan = [];
+      order.forEach((at, rank) => prizeAssets(list[at]).forEach(asset => {
+        if (plan.some(item => item.src === asset.src)) return;
+        const known = onbellek.get(asset.src);
+        if (known && (known.durum === 'hazir' || known.durum === 'yukleniyor' || known.deneme >= 2)) return;
+        plan.push({ src: asset.src, video: !!asset.video, urgent: rank < 2 });
+      }));
+      onbellekSira = plan;
+      runPreload();
+    } catch { /* Önbellek yalnız hız içindir; hata sahneyi etkilemez. */ }
+  }
+  function warmPrize(index) { preloadFrom(index); }
+  async function runPreload() {
+    if (onbellekCalisiyor) return;
+    onbellekCalisiyor = true;
+    try {
+      while (onbellekSira.length) {
+        const item = onbellekSira[0];
+        if (!item.urgent && (stageBusy() || document.hidden)) { await bekle(600); continue; }
+        onbellekSira.shift();
+        const known = onbellek.get(item.src);
+        if (known && known.durum !== 'hata') continue;
+        await loadAsset(item, known ? known.deneme : 0);
+        if (!item.urgent) await bekle(150);
+      }
+    } catch { /* Sıra bir sonraki çağrıda yeniden kurulur. */ }
+    finally { onbellekCalisiyor = false; }
+  }
+  // Dosya bir kez indirilir ve bellekte (blob) tutulur. Görsel ayrıca çözülür (decode); aynı bellek
+  // adresi hem <img> hem de parıltı maskesi (CSS mask) için kullanılır, ikisi de ağa yeniden gitmez.
+  function loadAsset(item, tried) {
+    const entry = { durum: 'yukleniyor', img: null, url: '', deneme: (tried || 0) + 1 };
+    onbellek.set(item.src, entry);
+    if (typeof fetch !== 'function' || !window.URL || typeof URL.createObjectURL !== 'function') { entry.durum = 'hata'; entry.deneme = 2; return Promise.resolve(); }
+    const control = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (control) control.abort(); }, 120000);
+    const options = { credentials: 'same-origin', cache: 'default', priority: item.urgent ? 'high' : 'low' };
+    if (control) options.signal = control.signal;
+    return fetch(item.src, options)
+      .then(response => { if (!response.ok) throw Error('durum ' + response.status); return response.blob(); })
+      .then(blob => {
+        if (!blob.size || blob.size > ONBELLEK_SINIRI) throw Error('boyut');
+        const url = URL.createObjectURL(blob);
+        if (item.video) { entry.url = url; entry.durum = 'hazir'; return null; }
+        return new Promise(resolve => {
+          const image = new Image();
+          image.decoding = 'async';
+          const finish = ok => {
+            if (ok) { entry.url = url; entry.img = image; entry.durum = 'hazir'; }
+            else { URL.revokeObjectURL(url); entry.durum = 'hata'; }
+            resolve();
+          };
+          image.onload = () => {
+            if (typeof image.decode === 'function') image.decode().then(() => finish(true), () => finish(true));
+            else finish(true);
+          };
+          image.onerror = () => finish(false);
+          image.src = url;
+        });
+      })
+      .catch(() => { entry.durum = 'hata'; })
+      .finally(() => clearTimeout(timer));
+  }
+  // Önbellekte hazır kopya varsa onun bellek adresi, yoksa dosyanın kendi adresi.
+  function cachedUrl(src) {
+    const entry = onbellek.get(src);
+    return entry && entry.durum === 'hazir' && entry.url ? entry.url : src;
+  }
+  function cachedVideoSrc(src) { return cachedUrl(src); }
+  // Önbellekte çözülmüş görsel varsa o öğe kullanılır (yeniden çözülmez); yoksa yeni öğe.
+  function cachedImage(src) {
+    const entry = onbellek.get(src);
+    if (entry && entry.durum === 'hazir' && entry.img && !entry.img.isConnected) {
+      entry.img.removeAttribute('class');
+      return entry.img;
     }
     const image = new Image();
-    image.src = media.src;
-    if (media.logo) {
-      const logo = new Image();
-      logo.src = media.logo;
-    }
+    image.src = cachedUrl(src);
+    return image;
   }
   function kindLabel(prize) {
     const name = String(prize || '');
@@ -1035,22 +1138,21 @@ function boot() {
   }
   function placeStill(obj, media, prize) {
     const shine = $('prShine');
-    const image = new Image();
+    const image = cachedImage(media.src);
     image.alt = prize.prize;
-    image.src = media.src;
     obj.appendChild(image);
     if (media.logo) {
-      const logo = new Image();
+      const logo = cachedImage(media.logo);
       logo.className = 'plogo';
       logo.alt = '';
-      logo.src = media.logo;
       obj.appendChild(logo);
     }
     if (!shine) return;
     if (media.kind === 'image') {
       shine.style.display = '';
-      shine.style.webkitMaskImage = 'url("' + media.src + '")';
-      shine.style.maskImage = 'url("' + media.src + '")';
+      const mask = cachedUrl(media.src);
+      shine.style.webkitMaskImage = 'url("' + mask + '")';
+      shine.style.maskImage = 'url("' + mask + '")';
     } else shine.style.display = 'none';
   }
   function showIntro(index) {
@@ -1487,6 +1589,7 @@ function boot() {
     stopDrawMusic();
     cur = index;
     sel = -1;
+    preloadFrom(index);
     closeCelebration();
     reel.classList.remove('landed');
     $('label').textContent = '';
@@ -1599,8 +1702,9 @@ function boot() {
       if (prizeDone(cur)) showCelebration(cur);
     } else {
       showCurtain();
-      warmPrize(firstUndrawn());
     }
+    // Açık ödülün ve sıradakinin görselleri hemen, kalanlar arka planda önbelleğe alınır.
+    preloadFrom(opened.some(count => count > 0) ? cur : Math.max(firstUndrawn(), 0));
     if (!session) showCommitment();
   }
   async function showCommitment() {
@@ -2101,4 +2205,4 @@ function boot() {
 }
 
 if (typeof document !== 'undefined' && document.getElementById('prep')) boot();
-module.exports = { latestRoundNumber, verifiedBeacon, stageName, mediaKey, reservesFor, holdersFor, reservePoolFor, winnerRows, cardParts, giftCard, stageCard, prizeCount, kickerText, bandFontSize, ornamentLayout, STAGE_CLEAR, BAND_BOTTOM, isGold, tickCount, tickSamples, goldPieces, nextClap, openingSeek, musicLevel, duckedLevel, bedDuringRush, fadeShare, DUCK_MS, RISE_MS, CLAP_LEVEL, CLAP_BED_LEVEL, DEFAULT_PRIZES, eskiAnkaraSirasi };
+module.exports = { preloadOrder, latestRoundNumber, verifiedBeacon, stageName, mediaKey, reservesFor, holdersFor, reservePoolFor, winnerRows, cardParts, giftCard, stageCard, prizeCount, kickerText, bandFontSize, ornamentLayout, STAGE_CLEAR, BAND_BOTTOM, isGold, tickCount, tickSamples, goldPieces, nextClap, openingSeek, musicLevel, duckedLevel, bedDuringRush, fadeShare, DUCK_MS, RISE_MS, CLAP_LEVEL, CLAP_BED_LEVEL, DEFAULT_PRIZES, eskiAnkaraSirasi };
