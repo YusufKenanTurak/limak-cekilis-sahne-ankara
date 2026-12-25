@@ -1417,8 +1417,26 @@ function boot() {
       shown(cur).forEach((winner, index) => addCard(winner, index + 1, prize.winners.length > 1, replaced(cur, winner.label) ? 'gelmedi' : ''));
       reservesOf(cur).forEach(entry => addCard({ label: entry.yedek.label, prize: entry.odul }, 0, false, replaced(cur, entry.yedek.label) ? 'yedek gelmedi' : 'yedek'));
     }
+    fitInside($('winners'), '.nm');
     proof();
     renderStrip();
+  }
+  // Kutuya sığmayan isimleri yalnız gerektiği kadar küçültür: kutunun --fit değeri 1'den başlar ve
+  // bütün isimler tam görünene (taşmayana, üç nokta olmadan) kadar azalır. Sığan kutuda punto değişmez.
+  // Sığmıyorsa önce isimlerin altındaki küçük açıklama satırları gizlenir (sik), sonra punto küçülür.
+  function fitInside(box, names, min) {
+    if (!box) return;
+    box.style.removeProperty('--fit');
+    box.classList.remove('sik');
+    if (!box.offsetParent || !box.children.length) return;
+    const lowest = min || 0.3;
+    const over = () => box.scrollHeight > box.clientHeight + 1 || Array.from(box.querySelectorAll(names)).some(el => el.scrollWidth > el.clientWidth + 1);
+    if (box.querySelector('small') && over()) box.classList.add('sik');
+    let scale = 1;
+    while (scale > lowest && over()) {
+      scale = Math.max(lowest, scale * 0.93);
+      box.style.setProperty('--fit', scale.toFixed(3));
+    }
   }
   // Sol üstteki sıra: "ÇEKİLİŞ 3 / 14". Yalnız ekrandaki yazıdır.
   function drawNumber(index) {
@@ -1509,7 +1527,12 @@ function boot() {
     if (celebrateSpare) celebrateSpare.disabled = busy;
     // Sahnede: çekilişi bitmiş ödüle dönüldüyse yedek talihli yine çekilebilir.
     const spare = $('yedek');
-    if (spare) { spare.hidden = busy || sel >= 0 || !canReserve(cur); spare.disabled = busy; }
+    if (spare) {
+      const before = spare.hidden;
+      spare.hidden = busy || sel >= 0 || !canReserve(cur); spare.disabled = busy;
+      // Yedek düğmesi açılıp kapanınca kart alanının boyu değişir; kartlar yeniden sığdırılır.
+      if (spare.hidden !== before) fitInside($('winners'), '.nm');
+    }
   }
   function showSummary() {
     stopDrawMusic();
@@ -1528,6 +1551,7 @@ function boot() {
       $('sumgrid').appendChild(card);
     });
     $('sum').hidden = false;
+    $('sumgrid').querySelectorAll('.sumcard').forEach(card => fitInside(card, '.w'));
   }
   function enterStage() {
     $('prep').hidden = true;

@@ -297,10 +297,12 @@
   .reel { position:absolute; left:calc(var(--u)*450); top:calc(var(--u)*18); width:calc(var(--u)*940); height:calc(var(--u)*250); border-radius:calc(var(--u)*22); z-index:4; }
   .win { left:calc(var(--u)*24); right:calc(var(--u)*24); height:calc(var(--u)*86); }
   .item { height:calc(var(--u)*86); line-height:calc(var(--u)*86); font-size:calc(var(--u)*64); font-weight:900; }
-  .stage .winners { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*262); width:calc(var(--u)*430); min-height:0; max-height:calc(var(--u)*118); overflow:hidden; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; gap:calc(var(--u)*8); z-index:4; }
-  .stage .card { min-width:0; padding:calc(var(--u)*7) calc(var(--u)*16); border-radius:calc(var(--u)*12); text-align:left; background:rgba(10,24,60,.88); }
-  .stage .card .no { font-size:calc(var(--u)*12); }
-  .stage .card .nm { font-size:calc(var(--u)*24); margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stage .winners { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*254); width:calc(var(--u)*430); min-height:0; height:calc(var(--u)*148); max-height:none; overflow:hidden; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; gap:calc(var(--u)*8*var(--fit,1)); z-index:4; }
+  /* Yedek düğmesi gizliyken (çekiliş dönerken) kartlar onun yerini de kullanır; daha az küçülür. */
+  .stage:has(#yedek[hidden]) .winners { top:calc(var(--u)*170); height:calc(var(--u)*232); }
+  .stage .card { flex:none; min-width:0; padding:calc(var(--u)*7*var(--fit,1)) calc(var(--u)*16); border-radius:calc(var(--u)*12); text-align:left; background:rgba(10,24,60,.88); }
+  .stage .card .no { font-size:calc(var(--u)*12*var(--fit,1)); }
+  .stage .card .nm { font-size:calc(var(--u)*24*var(--fit,1)); margin-top:0; white-space:nowrap; overflow:hidden; }
   .stage .card .pz { display:none; }
   .stage footer { display:block; }
   .stage .goRow { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*40); width:calc(var(--u)*430); flex-direction:column; gap:calc(var(--u)*14); z-index:5; }
@@ -310,7 +312,7 @@
   .go.next { background:linear-gradient(180deg,#4f78f0,#2448c4); color:#fff; box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(79,125,255,.55); }
   .go.arm { box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(232,67,47,.55); }
   .go.yd { background:linear-gradient(180deg,#ffffff,#dfe6f5); color:#0b1f4d; }
-  .stage .tools { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*392); width:calc(var(--u)*430); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(var(--u)*10); z-index:5; }
+  .stage .tools { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*410); width:calc(var(--u)*430); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(var(--u)*10); z-index:5; }
   .stage .tbtn { height:calc(var(--u)*44); padding:0 calc(var(--u)*4); border-radius:calc(var(--u)*10); font-size:calc(var(--u)*15); font-weight:600; display:flex; align-items:center; justify-content:center; text-align:center; color:#dfe7fb; background:rgba(8,20,52,.72); border-color:rgba(255,255,255,.28); }
   .stage .msg { position:absolute; left:calc(var(--u)*450); top:calc(var(--u)*298); width:calc(var(--u)*940); text-align:center; font-size:calc(var(--u)*16); z-index:4; }
   .stage .strip { position:absolute; left:calc(var(--u)*24); right:calc(var(--u)*24); width:auto; top:calc(var(--u)*540); gap:calc(var(--u)*6); z-index:4; }
@@ -359,9 +361,10 @@
   .sumcard { padding:calc(var(--u)*7) calc(var(--u)*12); border-radius:calc(var(--u)*12); overflow:hidden; background:rgba(10,24,60,.82); }
   .sumcard .n { font-size:calc(var(--u)*11); }
   .sumcard .t { font-size:calc(var(--u)*13); margin:calc(var(--u)*2) 0 calc(var(--u)*3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .sumcard .w { font-size:calc(var(--u)*15); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .sumcard .w small { font-size:calc(var(--u)*11); }
+  .sumcard .w { font-size:calc(var(--u)*15*var(--fit,1)); line-height:1.15; white-space:nowrap; overflow:hidden; }
+  .sumcard .w small { font-size:calc(var(--u)*11*var(--fit,1)); overflow:hidden; text-overflow:ellipsis; }
   .sumcard .w.gelmedi small { display:none; }
+  .sumcard.sik .w small { display:none; }
   .sum .btns { position:absolute; left:calc(var(--u)*1430); top:calc(var(--u)*40); width:calc(var(--u)*430); flex-direction:column; align-items:stretch; gap:calc(var(--u)*14); }
   .sum .tbtn { height:calc(var(--u)*56); padding:0; border-radius:999px; font-size:calc(var(--u)*18); font-weight:700; display:flex; align-items:center; justify-content:center; color:#fff; background:rgba(8,20,52,.7); border:1.5px solid rgba(255,255,255,.55); }
   .sum #sumclose { height:calc(var(--u)*96); font-size:calc(var(--u)*28); font-weight:900; letter-spacing:.12em; border:0; background:linear-gradient(180deg,#4f78f0,#2448c4); box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(79,125,255,.55); }
@@ -548,6 +551,6 @@
 </div>
 <div class="toast" id="toast" hidden><span id="toastText"></span><button class="b" id="toastBtn" type="button">Geri al</button></div>
 <script src="ekran.js?v=1"></script>
-<script src="raffle.bundle.js?v=34"></script>
+<script src="raffle.bundle.js?v=35"></script>
 </body>
 </html>

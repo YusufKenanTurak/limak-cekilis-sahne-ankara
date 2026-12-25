@@ -161,3 +161,27 @@ test('imzalı dosyalar depoda imzalandıkları baytlarla durur; algoritma deği�
   }
   assert.equal(manifest.algorithmVersion, 'draw-algorithm-v2-public-drand');
 });
+
+test('uzun isimler ve yedekler kutudan taşmaz: yalnız sığmayan kutu küçülür, üç nokta yok', () => {
+  const source = fs.readFileSync('raffle-browser.js', 'utf8');
+  // Sahnedeki kazanan ve yedek kartları ile "Tüm kazananlar" kartları sığdırılır.
+  assert.match(source, /fitInside\(\$\('winners'\), '\.nm'\);\s*proof\(\);/);
+  assert.match(source, /\$\('sumgrid'\)\.querySelectorAll\('\.sumcard'\)\.forEach\(card => fitInside\(card, '\.w'\)\);/);
+  assert.match(source, /if \(spare\.hidden !== before\) fitInside\(\$\('winners'\), '\.nm'\);/);
+  // Sığan kutuda punto değişmez: --fit önce kaldırılır, yalnız taşma varken azalır.
+  assert.match(source, /box\.style\.removeProperty\('--fit'\);[\s\S]*?while \(scale > lowest && over\(\)\)/);
+  // İsimlerde üç nokta kullanılmaz; punto --fit ile ölçeklenir.
+  assert.match(led, /\.stage \.card \.nm \{ font-size:calc\(var\(--u\)\*24\*var\(--fit,1\)\); margin-top:0; white-space:nowrap; overflow:hidden; \}/);
+  assert.match(led, /\.sumcard \.w \{ font-size:calc\(var\(--u\)\*15\*var\(--fit,1\)\); line-height:1\.15; white-space:nowrap; overflow:hidden; \}/);
+  assert.equal(/\.stage \.card \.nm \{[^}]*text-overflow:ellipsis/.test(led), false);
+  assert.equal(/\.sumcard \.w \{[^}]*text-overflow:ellipsis/.test(led), false);
+  assert.match(led, /\.sumcard\.sik \.w small \{ display:none; \}/);
+  // Kart alanı düğmelerin altında, araç düğmelerinin üstünde; dönerken yedek düğmesinin yerini de kullanır.
+  assert.match(led, /\.stage \.winners \{ position:absolute; left:calc\(var\(--u\)\*1430\); top:calc\(var\(--u\)\*254\); width:calc\(var\(--u\)\*430\); min-height:0; height:calc\(var\(--u\)\*148\);/);
+  assert.match(led, /\.stage:has\(#yedek\[hidden\]\) \.winners \{ top:calc\(var\(--u\)\*170\); height:calc\(var\(--u\)\*232\); \}/);
+  assert.match(led, /\.stage \.tools \{ position:absolute; left:calc\(var\(--u\)\*1430\); top:calc\(var\(--u\)\*410\);/);
+  assert.ok(254 + 148 <= 410 && 170 + 232 <= 410, 'kartlar araç düğmelerine binmez');
+  assert.ok(410 + 2 * 44 + 10 <= 510, 'araç düğmeleri sağ alttaki kasanın üstünde biter');
+  // Dönen isimler ekranına dokunulmadı.
+  assert.match(led, /\.item \{ height:calc\(var\(--u\)\*86\); line-height:calc\(var\(--u\)\*86\); font-size:calc\(var\(--u\)\*64\); font-weight:900; \}/);
+});
