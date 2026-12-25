@@ -339,8 +339,9 @@
   .cel .txt { position:absolute; left:calc(var(--u)*400); top:calc(var(--u)*22); width:calc(var(--u)*1000); margin:0; max-width:none; display:flex; flex-direction:column; align-items:center; }
   .cel .k { order:1; font-size:calc(var(--u)*26); letter-spacing:.5em; }
   .cel .names { order:2; width:100%; margin-top:calc(var(--u)*8); }
-  .cel .nm { display:block; width:100%; font-size:calc(var(--u)*100); line-height:1.04; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cel .nm { display:block; width:100%; font-size:calc(var(--u)*100); line-height:1.04; white-space:nowrap; overflow:hidden; text-overflow:clip; }
   .cel .names.many .nm { font-size:calc(var(--u)*52); }
+  .cel .nm.iki { white-space:normal; text-wrap:balance; overflow-wrap:normal; }
   .cel .rule { display:none; }
   .cel .rule.b { display:block; order:3; width:calc(var(--u)*420); height:calc(var(--u)*8); margin:calc(var(--u)*12) 0 0; border-radius:calc(var(--u)*4); }
   .cel .yerine { order:4; margin-top:calc(var(--u)*10); font-size:calc(var(--u)*20); font-weight:600; color:#fff; }
@@ -551,6 +552,6 @@
 </div>
 <div class="toast" id="toast" hidden><span id="toastText"></span><button class="b" id="toastBtn" type="button">Geri al</button></div>
 <script src="ekran.js?v=1"></script>
-<script src="raffle.bundle.js?v=35"></script>
+<script src="raffle.bundle.js?v=36"></script>
 </body>
 </html>

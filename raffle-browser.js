@@ -1220,7 +1220,13 @@ function boot() {
     box.append(back, mirror, shade, video, glowL, glowR, giftL, giftR, text, row);
     box.hidden = false;
     // Uzun isim tek satıra sığsın diye küçülür (LED tuvalinde 100 birimden 48 birime kadar).
-    lineup.querySelectorAll('.nm').forEach(name => { name.dataset.max = people.length > 1 ? '8.7' : '16.6'; name.dataset.min = '8'; fitBand(name); });
+    // Uzun isim tek satıra tam sığsın diye küçülür. Ölçü sayfa yerleşince, yazı tipi yüklenince ve
+    // pencere boyu değişince yeniden alınır; kısa isimler CSS'teki puntoda kalır.
+    const fitNames = () => { if (!box.hidden) lineup.querySelectorAll('.nm').forEach(fitName); };
+    fitNames();
+    requestAnimationFrame(fitNames);
+    setTimeout(fitNames, 400);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames).catch(() => {});
     updateButton();
     let applauded = false;
     const applaud = () => {
@@ -1423,6 +1429,31 @@ function boot() {
   }
   // Kutuya sığmayan isimleri yalnız gerektiği kadar küçültür: kutunun --fit değeri 1'den başlar ve
   // bütün isimler tam görünene (taşmayana, üç nokta olmadan) kadar azalır. Sığan kutuda punto değişmez.
+  // Kutlama ekranındaki isim: CSS puntosundan başlar, satırın genişliğine tam sığana kadar küçülür.
+  // Tek satırda puntonun %60'ının altına inmek gerekirse isim iki dengeli satıra bölünür; iki satır
+  // birlikte bir satırlık isim kadar yer kaplar. Kısa isimler CSS'teki puntoda kalır.
+  function fitName(el) {
+    if (!el || !el.isConnected) return;
+    el.style.removeProperty('font-size');
+    el.classList.remove('iki');
+    if (!el.clientWidth) return;
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    let size = base;
+    while (size > base * 0.6 && el.scrollWidth > el.clientWidth + 1) {
+      size *= 0.95;
+      el.style.fontSize = size.toFixed(1) + 'px';
+    }
+    if (el.scrollWidth <= el.clientWidth + 1) return;
+    el.classList.add('iki');
+    size = base * 0.6;
+    el.style.fontSize = size.toFixed(1) + 'px';
+    const tooBig = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > size * 1.04 * 2.5;
+    while (size > base * 0.2 && tooBig()) {
+      size *= 0.95;
+      el.style.fontSize = size.toFixed(1) + 'px';
+    }
+  }
+  addEventListener('resize', () => { if (!$('cel').hidden) $('cel').querySelectorAll('.nm').forEach(fitName); });
   // Sığmıyorsa önce isimlerin altındaki küçük açıklama satırları gizlenir (sik), sonra punto küçülür.
   function fitInside(box, names, min) {
     if (!box) return;

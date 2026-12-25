@@ -185,3 +185,15 @@ test('uzun isimler ve yedekler kutudan taşmaz: yalnız sığmayan kutu küçül
   // Dönen isimler ekranına dokunulmadı.
   assert.match(led, /\.item \{ height:calc\(var\(--u\)\*86\); line-height:calc\(var\(--u\)\*86\); font-size:calc\(var\(--u\)\*64\); font-weight:900; \}/);
 });
+
+test('kutlama ekranında ana ve yedek talihlinin adı tam görünür: önce küçülür, gerekirse iki satıra bölünür', () => {
+  const source = fs.readFileSync('raffle-browser.js', 'utf8');
+  assert.match(source, /const fitNames = \(\) => \{ if \(!box\.hidden\) lineup\.querySelectorAll\('\.nm'\)\.forEach\(fitName\); \};/);
+  assert.match(source, /requestAnimationFrame\(fitNames\);\s*setTimeout\(fitNames, 400\);/);
+  assert.match(source, /document\.fonts\.ready\.then\(fitNames\)/);
+  assert.match(source, /while \(size > base \* 0\.6 && el\.scrollWidth > el\.clientWidth \+ 1\)/);
+  assert.match(source, /el\.classList\.add\('iki'\);/);
+  assert.match(led, /\.cel \.nm \{ display:block; width:100%; font-size:calc\(var\(--u\)\*100\); line-height:1\.04; white-space:nowrap; overflow:hidden; text-overflow:clip; \}/);
+  assert.match(led, /\.cel \.nm\.iki \{ white-space:normal; text-wrap:balance; overflow-wrap:normal; \}/);
+  assert.equal(/\.cel \.nm \{[^}]*ellipsis/.test(led), false);
+});
